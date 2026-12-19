@@ -1,0 +1,23 @@
+/* Paper-journal look from mockup V4 */
+:root {
+  --paper: #f4ecdd;
+  --paper-deep: #ebdfc8;
+  --card: #fbf6ec;
+  --ink: #1f2a44; /* navy */
+  --ink-soft: #4f5871;
+  --stamp-red: #b8432f;
+  --mustard: #c9962b;
+  --sage: #6f8a6a;
+  --line: #d9c9aa;
+
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-hand: 'Caveat', 'Bradley Hand', cursive;
+
+  --radius: 14px;
+  --tap: 48px; /* minimum touch target */
+  --tabbar-h: 64px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --shadow: 0 1px 0 rgba(31, 42, 68, 0.06), 0 6px 16px -8px rgba(31, 42, 68, 0.25);
+}
