@@ -1,5 +1,10 @@
 import Dexie, { type EntityTable } from 'dexie'
 
+export interface TripCity {
+  city: string
+  country: string
+}
+
 export interface ThemeSong {
   title: string
   artist: string
@@ -14,6 +19,7 @@ export interface Trip {
   people: string[]
   startDate: string // YYYY-MM-DD, local date
   endDate?: string
+  cities: TripCity[] // in visiting order
   coverPhotoId?: string
   themeSong?: ThemeSong
   archived: boolean
@@ -45,6 +51,7 @@ export interface FoodStamp {
   country: string
   city: string
   dish: string
+  localName?: string // e.g. 돼지국밥 or ラーメン
   restaurant?: string
   rating?: 1 | 2 | 3 | 4 | 5
   note?: string

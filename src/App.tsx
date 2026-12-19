@@ -6,32 +6,37 @@ import { SettingsTab } from './tabs/SettingsTab'
 
 const TAB_IDS: TabId[] = ['trips', 'passport', 'settings']
 
-function tabFromHash(): TabId {
-  const h = location.hash.replace('#', '') as TabId
-  return TAB_IDS.includes(h) ? h : 'trips'
+/** Routes live in the hash: #trips, #trips/<tripId>, #passport, #settings */
+function readHash(): { tab: TabId; tripId?: string } {
+  const [tab, id] = location.hash.replace('#', '').split('/')
+  if (!TAB_IDS.includes(tab as TabId)) return { tab: 'trips' }
+  return { tab: tab as TabId, tripId: tab === 'trips' ? id || undefined : undefined }
 }
 
 export default function App() {
-  const [tab, setTab] = useState<TabId>(tabFromHash)
+  const [route, setRoute] = useState(readHash)
 
   useEffect(() => {
-    const onHash = () => setTab(tabFromHash())
+    const onHash = () => setRoute(readHash())
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  const go = (t: TabId) => {
-    history.replaceState(null, '', `#${t}`)
-    setTab(t)
+  const navigate = (tab: TabId, tripId?: string) => {
+    const hash = tripId ? `#${tab}/${tripId}` : `#${tab}`
+    // Opening a trip adds history so the iOS back swipe works; switching tabs doesn't.
+    if (tripId) history.pushState(null, '', hash)
+    else history.replaceState(null, '', hash)
+    setRoute({ tab, tripId })
     window.scrollTo(0, 0)
   }
 
   return (
     <div className="app">
-      {tab === 'trips' && <TripsTab />}
-      {tab === 'passport' && <PassportTab />}
-      {tab === 'settings' && <SettingsTab />}
-      <TabBar active={tab} onChange={go} />
+      {route.tab === 'trips' && <TripsTab tripId={route.tripId} openTrip={(id) => navigate('trips', id)} />}
+      {route.tab === 'passport' && <PassportTab />}
+      {route.tab === 'settings' && <SettingsTab />}
+      <TabBar active={route.tab} onChange={(t) => navigate(t)} />
     </div>
   )
 }
