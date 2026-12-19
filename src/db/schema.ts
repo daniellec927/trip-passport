@@ -23,6 +23,8 @@ export interface Trip {
   coverPhotoId?: string
   themeSong?: ThemeSong
   archived: boolean
+  /** Set when the trip was archived and its photos were removed from this phone. */
+  photosRemovedAt?: number
   createdAt: number
   updatedAt: number
 }

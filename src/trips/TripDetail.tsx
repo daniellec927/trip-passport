@@ -7,8 +7,9 @@ import { formatDate } from '../lib/dates'
 import { StampForm } from './StampForm'
 import { loadLastCity } from './lastCity'
 import { TripForm } from './TripForm'
+import { ArchiveSheet } from './ArchiveSheet'
 
-type Sheet = { kind: 'none' } | { kind: 'add'; city?: TripCity } | { kind: 'edit'; stamp: FoodStamp } | { kind: 'trip' }
+type Sheet = { kind: 'none' } | { kind: 'add'; city?: TripCity } | { kind: 'edit'; stamp: FoodStamp } | { kind: 'trip' } | { kind: 'archive' }
 
 export function TripDetail({ tripId, onBack }: { tripId: string; onBack: () => void }) {
   const trip = useLiveQuery(() => db.trips.get(tripId), [tripId])
@@ -53,6 +54,7 @@ export function TripDetail({ tripId, onBack }: { tripId: string; onBack: () => v
           {formatDate(trip.startDate)}
           {trip.endDate ? ` – ${formatDate(trip.endDate)}` : ''}
         </p>
+        {trip.photosRemovedAt && <p className="badge">Archived · photos removed from phone</p>}
         {cities.length > 0 && <p className="hand">{cities.map((c) => c.city).join(' → ')}</p>}
       </header>
 
@@ -73,12 +75,19 @@ export function TripDetail({ tripId, onBack }: { tripId: string; onBack: () => v
         </section>
       ))}
 
+      <div className="trip-actions">
+        <button type="button" className="btn secondary" onClick={() => setSheet({ kind: 'archive' })}>
+          Archive trip
+        </button>
+      </div>
+
       <button type="button" className="fab" aria-label="Add food stamp" onClick={openAdd}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14" strokeLinecap="round" /></svg>
       </button>
 
       {sheet.kind === 'add' && <StampForm trip={trip} initialCity={sheet.city} onClose={() => setSheet({ kind: 'none' })} />}
       {sheet.kind === 'edit' && <StampForm trip={trip} stamp={sheet.stamp} onClose={() => setSheet({ kind: 'none' })} />}
+      {sheet.kind === 'archive' && <ArchiveSheet trip={trip} onClose={() => setSheet({ kind: 'none' })} />}
       {sheet.kind === 'trip' && <TripForm trip={trip} onClose={() => setSheet({ kind: 'none' })} onDeleted={onBack} />}
     </main>
   )

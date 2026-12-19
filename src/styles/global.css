@@ -673,3 +673,85 @@ input[type='date'] {
   margin-top: 12px;
   display: flex;
 }
+
+/* ---------- Prompt 2b: settings, backup, archive ---------- */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card-title {
+  font-size: 20px;
+}
+
+.tight {
+  margin: 6px 0 0;
+}
+
+.small {
+  font-size: 14px;
+  margin: 8px 0 0;
+}
+
+.big-number {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 700;
+  margin: 6px 0 0;
+  line-height: 1.1;
+}
+
+.stats {
+  margin: 14px 0 0;
+  display: grid;
+  gap: 6px;
+}
+
+.stats div {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px dashed var(--line);
+  padding-top: 6px;
+}
+
+.stats dt {
+  color: var(--ink-soft);
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.btn-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.status {
+  margin: 10px 0 0;
+  color: var(--sage);
+  font-weight: 600;
+}
+
+.trip-actions {
+  margin: 32px 0 8px;
+  display: flex;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--paper-deep);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.danger-zone .btn,
+.form > .btn {
+  width: 100%;
+}

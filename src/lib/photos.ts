@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/schema'
 import { newId } from './ids'
 import { resizeImage } from './images'
@@ -22,27 +23,14 @@ export async function savePhoto(file: Blob): Promise<string> {
   return id
 }
 
-/** Object URL for a stored photo, revoked when the component unmounts. */
+/** Object URL for a stored photo. Live: it clears if the photo is deleted and returns if re-imported. */
 export function usePhotoUrl(id: string | undefined, size: 'thumb' | 'full' = 'thumb'): string | undefined {
-  const [url, setUrl] = useState<string>()
-  useEffect(() => {
-    if (!id) {
-      setUrl(undefined)
-      return
-    }
-    let objectUrl: string | undefined
-    let cancelled = false
-    db.photos.get(id).then((p) => {
-      if (!p || cancelled) return
-      objectUrl = URL.createObjectURL(size === 'thumb' ? p.thumb : p.blob)
-      setUrl(objectUrl)
-    })
-    return () => {
-      cancelled = true
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
-    }
+  const blob = useLiveQuery(async () => {
+    if (!id) return undefined
+    const p = await db.photos.get(id)
+    return p ? (size === 'thumb' ? p.thumb : p.blob) : undefined
   }, [id, size])
-  return url
+  return useBlobUrl(blob)
 }
 
 export function useBlobUrl(blob: Blob | undefined): string | undefined {

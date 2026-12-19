@@ -43,7 +43,9 @@ export function TripsTab({ tripId, openTrip }: { tripId?: string; openTrip: (id?
                   </p>
                   <p className="trip-card-foot">
                     <span className="hand">{(t.cities ?? []).map((c) => c.city).join(' · ')}</span>
-                    <span className="muted">{counts?.get(t.id) ?? 0} stamps</span>
+                    <span className="muted">
+                      {counts?.get(t.id) ?? 0} stamps{t.photosRemovedAt ? ' · archived' : ''}
+                    </span>
                   </p>
                 </Card>
               </button>
