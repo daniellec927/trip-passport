@@ -1,4 +1,5 @@
 import type { Trip } from '../db/schema'
+import { useLineArt } from '../lib/lineArt'
 import { tiltFor, type PaletteColor } from '../lib/countryColors'
 
 function stampDates(t: Trip) {
@@ -43,9 +44,14 @@ function sceneFor(id: string) {
   return { hills, waves, sunX: 22 + r() * 106, sunY: 18 + r() * 14 }
 }
 
-/** A trip as a perforated postage stamp: title, sun-and-hills scene in the country color, ink band with the dates. */
+/** A trip as a perforated postage stamp: title, lines-and-circles picture drawn from the cover photo, ink band with the dates. */
 export function TripStamp({ trip, color, onOpen }: { trip: Trip; color: PaletteColor; onOpen: () => void }) {
-  const scene = sceneFor(trip.id)
+  const fallback = sceneFor(trip.id)
+  // With a cover photo, the ridge, ground and sun come from the photo; otherwise a scene seeded by the trip.
+  const art = useLineArt(trip.photosRemovedAt ? undefined : trip.coverPhotoId)
+  const scene = art
+    ? { hills: art.ridge, waves: art.ground, sunX: art.sun?.x ?? fallback.sunX, sunY: art.sun?.y ?? fallback.sunY, sunR: art.sun?.r ?? 14 }
+    : { ...fallback, sunR: 14 }
   return (
     <button
       type="button"
@@ -57,7 +63,7 @@ export function TripStamp({ trip, color, onOpen }: { trip: Trip; color: PaletteC
         <span className="trip-stamp-title">{trip.title}</span>
         <span className="trip-stamp-art" aria-hidden="true">
           <svg viewBox="0 0 150 90" preserveAspectRatio="xMidYMax slice">
-            <circle cx={scene.sunX} cy={scene.sunY} r="14" fill="var(--sun-c)" />
+            <circle cx={scene.sunX} cy={scene.sunY} r={scene.sunR} fill="var(--sun-c)" />
             <path d={scene.hills} fill="var(--ink-c)" opacity="0.45" />
             <path d={scene.waves} fill="var(--ink-c)" />
           </svg>
