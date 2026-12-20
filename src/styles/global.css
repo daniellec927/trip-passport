@@ -2034,6 +2034,9 @@ a.song-sticker:active {
 .free-page {
   position: relative;
   width: 100%;
+  /* Keeps stacking inside the page, so items never cover the tab bar, + button or sheets. */
+  isolation: isolate;
+  z-index: 0;
 }
 
 .free-item {
@@ -2245,4 +2248,5 @@ a.song-sticker:active {
 }
 
 /* On a free page the item's own tilt comes from its saved placement. */
-.free-item > :is(.polaroid, .note-card, .sticker) { transform: none; }
+.free-item > :is(.polaroid, .note-card, .sticker, .song-sticker) { transform: none; }
+.free-item > .song-classic { width: 56cqw; }

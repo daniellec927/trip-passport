@@ -117,6 +117,10 @@ export function Scrapbook({ tripId, onBack }: { tripId: string; onBack: () => vo
       }
     }
   }
+  // Theme songs sit on every day page and can be moved like the rest.
+  const songColor = pageColor(countryOf(mainCity))
+  for (const song of trip.themeSongs ?? [])
+    free.push({ itemKey: `song:${song.id}`, kind: 'song', h: ITEM_HEIGHT.song, label: `theme song ${song.title}`, node: <SongSticker song={song} color={songColor.page} accent={songColor.corner} tilt={0} /> })
   const addSticker = (kind: StickerKind) => () => setStickerSheet({ kind })
   const stickerDay = day ?? (trip.startDate <= today && (!trip.endDate || today <= trip.endDate) ? today : trip.startDate)
 
@@ -166,15 +170,6 @@ export function Scrapbook({ tripId, onBack }: { tripId: string; onBack: () => vo
           </div>
 
           <FreePage key={day} tripId={trip.id} date={day} items={free} arrange={arrange} shuffleSignal={shuffles} />
-
-          {!!trip.themeSongs?.length && (
-            <div className="song-stickers" aria-label="Trip theme songs">
-              {trip.themeSongs.map((song) => {
-                const c = colors?.get(countryOf(mainCity)) ?? fallbackColor(countryOf(mainCity))
-                return <SongSticker key={song.id} song={song} color={c.page} accent={c.corner} tilt={tiltFor(song.id, 2)} />
-              })}
-            </div>
-          )}
 
           {days.length > 1 && (
             <div className="day-turn">
