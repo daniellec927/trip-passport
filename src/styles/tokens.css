@@ -1,18 +1,22 @@
 /* Paper-journal look from mockup V4 */
 :root {
-  --paper: #f4ecdd;
-  --paper-deep: #ebdfc8;
-  --card: #fbf6ec;
-  --ink: #1f2a44; /* navy */
-  --ink-soft: #4f5871;
-  --stamp-red: #b8432f;
+  --paper: #f6f0e4;
+  --paper-deep: #ebe0cc;
+  --card: #fffdf7;
+  --ink: #1f2f4f; /* navy */
+  --ink-soft: #5e564b;
+  --stamp-red: #c9542f;
   --mustard: #c9962b;
   --sage: #6f8a6a;
-  --line: #d9c9aa;
+  --line: #e4daca;
 
   --font-display: 'Fraunces', Georgia, serif;
   --font-body: 'Inter', system-ui, -apple-system, sans-serif;
   --font-hand: 'Caveat', 'Bradley Hand', cursive;
+  --font-poster: 'Abril Fatface', 'Fraunces', serif;
+  --font-type: 'Special Elite', 'Courier New', monospace;
+  --rust: #8a3424;
+  --nav: #fffbf3;
 
   --radius: 14px;
   --tap: 48px; /* minimum touch target */

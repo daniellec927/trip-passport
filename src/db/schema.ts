@@ -1,5 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie'
 
+export type StickerShape = 'oval' | 'circle' | 'tag' | 'arch'
+
 export interface TripCity {
   city: string
   country: string
@@ -58,6 +60,8 @@ export interface FoodStamp {
   rating?: 1 | 2 | 3 | 4 | 5
   note?: string
   photoId?: string
+  /** Sticker outline in the Passport booklet. Picked at random when the stamp is made. */
+  stickerShape?: StickerShape
   /** Left empty for now: filled later by the k-means stamp-color code in src/ml. */
   stampColor?: string
   createdAt: number

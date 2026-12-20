@@ -8,6 +8,7 @@ import { PhotoPicker } from '../components/PhotoPicker'
 import { CityPicker } from '../components/CityPicker'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { savePhoto } from '../lib/photos'
+import { ensureCountryColors } from '../lib/countryColors'
 
 /** A regular scrapbook entry: photo, place name, city, date, note. */
 export function EntryForm({
@@ -64,6 +65,7 @@ export function EntryForm({
       if (!tripCities.some((c) => sameCity(c, city))) {
         await updateTrip(trip.id, { cities: [...tripCities, city] })
       }
+      await ensureCountryColors([city.country])
       await setSetting(lastCityKey(trip.id), city)
       onClose()
     } catch (e) {

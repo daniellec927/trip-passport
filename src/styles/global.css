@@ -66,7 +66,8 @@ button {
 }
 
 .screen-header h1 {
-  font-size: 34px;
+  font-size: 32px;
+  font-weight: 900;
 }
 
 .hand {
@@ -83,7 +84,7 @@ button {
   padding-bottom: var(--safe-bottom);
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  background: var(--card);
+  background: var(--nav);
   border-top: 1px solid var(--line);
   z-index: 10;
 }
@@ -105,7 +106,7 @@ button {
 }
 
 .tabbar button[aria-current='page'] {
-  color: var(--stamp-red);
+  color: var(--ink);
 }
 
 .tabbar svg {
@@ -1006,22 +1007,265 @@ input[type='date'] {
   }
 }
 
-/* ---------- Prompt 4: Passport ---------- */
-.passport-head {
-  margin-bottom: 24px;
+
+/* ---------- Prompt 5: restyle to mockup V4 ---------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-.passport-head h1 {
-  font-size: 34px;
+.screen-header {
+  align-items: flex-end;
 }
 
-.passport-head .hand {
+.kicker {
   margin: 0;
+  color: var(--rust);
 }
 
+.btn.pill {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+
+/* Perforated paper edge (mockup .perf) */
+.perf {
+  background: radial-gradient(circle, var(--paper) 4px, transparent 4.5px) -6px -6px / 12px 12px, var(--card);
+  padding: 9px;
+  box-shadow: 0 4px 10px rgba(60, 40, 20, 0.15);
+}
+
+/* Trips: postage stamps under tape labels */
+.stamp-sheet {
+  margin-bottom: 22px;
+}
+
+.tape-label {
+  display: inline-block;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  padding: 5px 14px;
+  margin: 0 0 12px;
+  transform: rotate(-1.5deg);
+  background: color-mix(in srgb, var(--tape) 26%, transparent);
+  color: var(--ink);
+}
+
+.trip-stamps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 14px;
+}
+
+.trip-stamp {
+  appearance: none;
+  border: 0;
+  position: relative;
+  cursor: pointer;
+  text-align: left;
+  transform: rotate(var(--tilt, 0deg));
+  color: var(--ink-c);
+}
+
+.trip-stamp-inner {
+  height: 214px;
+  border: 1.5px solid var(--ink-c);
+  background: color-mix(in srgb, var(--ink-c) 14%, #fffdf7);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.trip-stamp-title {
+  padding: 8px 10px 6px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 21px;
+  line-height: 1.02;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.trip-stamp-art {
+  flex: 1;
+  min-height: 0;
+  display: block;
+  position: relative;
+}
+
+.trip-stamp-art svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Vintage duotone: shadows become the country ink, highlights the paper */
+.duotone {
+  position: absolute;
+  inset: 0;
+  background: #f3e6cc;
+  overflow: hidden;
+  display: block;
+}
+
+.duotone img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: grayscale(1) contrast(1.15) brightness(1.05);
+  mix-blend-mode: multiply;
+}
+
+.duotone::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink-c);
+  mix-blend-mode: lighten;
+}
+
+.trip-stamp-band {
+  background: var(--ink-c);
+  color: #fffdf7;
+  padding: 7px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.trip-stamp-band strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 0;
+}
+
+.trip-stamp-flag {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: rotate(-12deg);
+  font-family: var(--font-type);
+  font-size: 15px;
+  color: var(--rust);
+  border: 2px solid var(--rust);
+  padding: 0 6px;
+  background: rgba(255, 253, 247, 0.85);
+}
+
+/* Food stickers */
+.sticker {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  transform: rotate(var(--tilt, 0deg));
+  max-width: 140px;
+}
+
+.sticker-shape {
+  display: block;
+  background: var(--sticker);
+  border: 3px solid #fffdf7;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
+  padding: 5px;
+  overflow: hidden;
+}
+
+.sticker-shape img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  border-radius: inherit;
+}
+
+.sticker-oval .sticker-shape { width: 132px; height: 92px; border-radius: 50%; }
+.sticker-circle .sticker-shape { width: 104px; height: 104px; border-radius: 50%; }
+.sticker-tag .sticker-shape { width: 120px; height: 86px; border-radius: 14px; }
+.sticker-arch .sticker-shape { width: 96px; height: 116px; border-radius: 48px 48px 12px 12px; }
+.sticker-shape img { border-radius: 0; }
+.sticker-oval .sticker-shape img,
+.sticker-circle .sticker-shape img { border-radius: 50%; }
+.sticker-tag .sticker-shape img { border-radius: 9px; }
+.sticker-arch .sticker-shape img { border-radius: 42px 42px 7px 7px; }
+
+.sticker-text {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #fffdf7;
+  padding: 2px 6px;
+}
+
+.sticker-dish {
+  font-family: var(--font-poster);
+  font-size: 16px;
+  line-height: 1.05;
+}
+
+.sticker-sub {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  opacity: 0.9;
+  margin-top: 2px;
+}
+
+.sticker-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: #fffdf7;
+  padding: 3px 10px 4px;
+  border-radius: 10px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  max-width: 100%;
+}
+
+.sticker-label .sticker-dish {
+  color: var(--ink);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.sticker-local {
+  font-size: 11px;
+  color: var(--ink-soft);
+}
+
+.sticker-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 14px;
+  align-items: center;
+}
+
+/* Passport booklet */
 .passport-count {
-  margin: 6px 0 0;
-  font-size: 18px;
+  margin: -8px 0 14px;
+  font-size: 17px;
   color: var(--ink-soft);
 }
 
@@ -1029,117 +1273,398 @@ input[type='date'] {
   color: var(--ink);
 }
 
-.country {
-  margin-bottom: 28px;
-  padding: 18px 16px 6px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-}
-
-.country-head {
+.country-tabs {
   display: flex;
-  align-items: center;
   gap: 8px;
-  font-size: 24px;
-  margin-bottom: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 12px;
+  margin: 0 -2px;
+  scrollbar-width: none;
 }
 
-.city-block {
-  padding: 10px 0 14px;
-  border-top: 1px dashed var(--line);
-}
-
-.city-block:first-of-type {
-  border-top: 0;
-}
-
-.city-head {
-  font-family: var(--font-body);
-  font-size: 15px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--stamp-red);
-  margin-bottom: 12px;
-}
-
-.city-head .muted {
-  text-transform: none;
-  letter-spacing: 0;
-  font-weight: 500;
-}
-
-.round-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px 10px;
-}
-
-.round-stamp {
+.country-tabs button {
   appearance: none;
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--ink);
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  border: 2px solid;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.06em;
   cursor: pointer;
+}
+
+.tab-count {
+  font-weight: 600;
+  opacity: 0.75;
+  margin-left: 2px;
+}
+
+.booklet-page {
+  position: relative;
+  border-radius: 22px;
+  background: var(--page);
+  background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 14px, transparent 14px 28px);
+  box-shadow: inset 0 0 0 6px rgba(0, 0, 0, 0.12);
+  padding: 56px 12px 28px;
+  overflow: hidden;
+  min-height: 360px;
+}
+
+.corner {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.corner.tl {
+  left: 0;
+  top: 0;
+  border-top: 44px solid var(--corner);
+  border-right: 44px solid transparent;
+}
+
+.corner.br {
+  right: 0;
+  bottom: 0;
+  border-bottom: 44px solid var(--corner);
+  border-left: 44px solid transparent;
+}
+
+.page-color-btn {
+  appearance: none;
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  min-height: 40px;
+  padding: 0 12px 0 8px;
+  border-radius: 20px;
+  border: 0;
+  background: rgba(255, 253, 247, 0.92);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.page-color-btn .swatch-dot {
+  width: 20px;
+  height: 20px;
+}
+
+.booklet-city {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  min-width: 0;
+  gap: 14px;
+  margin-bottom: 22px;
 }
 
-.round-stamp-ring {
-  width: 100%;
-  max-width: 100px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  padding: 5px;
-  /* outer ring, gap, inner dashed ring: an inked passport stamp */
-  border: 3px solid var(--stamp);
-  box-shadow: inset 0 0 0 2px var(--card), inset 0 0 0 4px var(--stamp);
-  transform: rotate(var(--tilt, 0deg));
-  display: block;
+.city-pill {
+  margin: 0;
+  background: var(--paper);
+  color: var(--page);
+  border: 2px solid var(--page);
+  box-shadow: 0 0 0 2px var(--paper);
+  padding: 7px 20px;
+  border-radius: 20px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.sticker-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 16px 12px;
+}
+
+.booklet-page .sticker-label {
+  background: var(--paper);
+}
+
+/* Swatches */
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+
+.swatch {
+  appearance: none;
   position: relative;
+  border: 2px solid transparent;
+  background: none;
+  border-radius: 14px;
+  padding: 6px 2px;
+  min-height: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  color: var(--ink);
 }
 
-.round-stamp-ring img,
-.round-stamp-letter {
-  width: 100%;
-  height: 100%;
+.swatch[aria-checked='true'] {
+  border-color: var(--ink);
+  background: var(--card);
+}
+
+.swatch-dot {
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
+  border: 4px solid;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+
+.swatch.auto .swatch-dot {
+  border: 2px dashed var(--ink-soft);
+  color: var(--ink-soft);
+  background: var(--card);
+}
+
+.swatch-name {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.swatch-used {
+  position: absolute;
+  top: 4px;
+  right: 10px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--ink-soft);
+}
+
+/* Scrapbook day page */
+.scrapbook-page {
+  background-color: #f3ead8;
+  background-image: linear-gradient(#e4d8c1 1px, transparent 1px), linear-gradient(90deg, #e4d8c1 1px, transparent 1px);
+  background-size: 18px 18px;
+  min-height: 100vh;
+}
+
+.back-text {
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+
+.back-text b {
+  color: var(--ink);
+}
+
+.day-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px 0 10px;
+  scrollbar-width: none;
+}
+
+.day-tabs button {
+  appearance: none;
+  flex: none;
+  min-width: 48px;
+  min-height: 40px;
+  border-radius: 20px;
+  border: 1.5px solid #cfc4b0;
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.day-tabs button[aria-current='page'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.day-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin: 8px 0 22px;
+}
+
+.ransom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  align-items: flex-end;
+  margin: 0;
+}
+
+.ransom-gap {
+  width: 10px;
+}
+
+.ransom-l {
+  display: inline-block;
+  padding: 0 6px;
+  line-height: 1.15;
+  text-transform: uppercase;
+}
+
+.ransom-l.r1 { background: var(--stamp-red); color: #fff; font: 900 32px var(--font-display); transform: rotate(-4deg); }
+.ransom-l.r2 { background: #fffdf7; color: var(--ink); font: 36px var(--font-poster); transform: rotate(3deg); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
+.ransom-l.r3 { background: var(--ink); color: #f2c94c; font: 30px var(--font-type); transform: rotate(-2deg); padding: 2px 6px; }
+.ransom-l.r4 { background: #9db3a2; color: var(--ink); font: 900 34px var(--font-display); transform: rotate(4deg); }
+.ransom-l.r5 { background: #fffdf7; color: var(--stamp-red); font: 700 38px var(--font-hand); transform: rotate(-5deg); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
+.ransom-l.r6 { background: #e9c46a; color: var(--ink); font: 32px var(--font-poster); transform: rotate(2deg); }
+
+.day-date-hand {
+  margin: 0 0 4px auto;
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: 22px;
+  color: var(--rust);
+  transform: rotate(3deg);
+}
+
+.collage {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  align-items: flex-start;
+  gap: 22px 12px;
+}
+
+.collage-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+}
+
+.collage-entry:nth-child(even) {
+  align-items: flex-end;
+}
+
+.collage-sticker {
+  padding: 4px;
+}
+
+.polaroid {
+  appearance: none;
+  border: 0;
+  position: relative;
+  width: 66%;
+  background: #fff;
+  padding: 8px 8px 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  transform: rotate(var(--tilt, 0deg));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.polaroid img {
+  width: 100%;
+  aspect-ratio: 1;
   object-fit: cover;
   display: block;
 }
 
-.round-stamp-letter {
-  display: grid;
-  place-items: center;
-  background: var(--stamp);
-  color: var(--paper);
-  font-family: var(--font-display);
-  font-size: 32px;
-}
-
-.round-stamp:active .round-stamp-ring {
-  transform: rotate(var(--tilt, 0deg)) scale(0.95);
-}
-
-.round-stamp-name {
-  font-family: var(--font-display);
-  font-size: 14px;
+.polaroid-caption {
+  font-family: var(--font-hand);
   font-weight: 700;
-  line-height: 1.2;
+  font-size: 21px;
   text-align: center;
-  max-width: 100%;
-  overflow-wrap: anywhere;
+  color: var(--ink);
+  line-height: 1.1;
 }
 
-.round-stamp-local {
-  font-size: 12px;
-  color: var(--ink-soft);
-  margin-top: -4px;
-  text-align: center;
+.tape {
+  background: rgba(201, 84, 47, 0.45);
+  border: 0;
+  width: 76px;
+  left: 30%;
+  top: -11px;
+  transform: rotate(4deg);
+}
+
+.tape.small {
+  position: absolute;
+  width: 54px;
+  height: 18px;
+  left: auto;
+  right: -10px;
+  top: -9px;
+  background: rgba(157, 179, 162, 0.7);
+  transform: rotate(30deg);
+}
+
+.note-card {
+  appearance: none;
+  border: 0;
+  position: relative;
+  width: 74%;
+  text-align: left;
+  background: #fffdf7;
+  background-image: repeating-linear-gradient(#fffdf7 0 25px, #d7e3ea 25px 26px);
+  padding: 10px 12px 12px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+  transform: rotate(var(--tilt, 0deg));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  color: #2e2a28;
+}
+
+.note-text {
+  font: 500 20px/26px var(--font-hand);
+  white-space: pre-wrap;
+}
+
+.torn-label {
+  align-self: flex-start;
+  background: var(--card);
+  padding: 4px 12px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--rust);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  transform: rotate(-2deg);
+  clip-path: polygon(0 8%, 6% 0, 20% 6%, 40% 0, 62% 5%, 80% 0, 100% 6%, 98% 50%, 100% 94%, 80% 100%, 58% 95%, 36% 100%, 16% 94%, 0 100%, 3% 50%);
+}
+
+.day-turn {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 28px;
+}
+
+.link-btn:disabled {
+  opacity: 0.35;
+}
+
+.route {
+  margin-top: 4px;
+}
+
+.fab {
+  background: var(--ink);
+  border: 3px solid #fff;
+  box-shadow: 0 6px 14px rgba(31, 47, 79, 0.35);
 }

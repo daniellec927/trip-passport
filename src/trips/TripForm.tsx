@@ -6,6 +6,10 @@ import { Sheet } from '../components/ui/Sheet'
 import { Button } from '../components/ui/Button'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { todayLocal } from '../lib/dates'
+import { PhotoPicker } from '../components/PhotoPicker'
+import { SwatchPicker } from '../components/SwatchPicker'
+import { savePhoto } from '../lib/photos'
+import { ensureCountryColors, setCountryColor, useCountryColors, type PaletteKey } from '../lib/countryColors'
 
 const DEFAULT_COUNTRIES = ['South Korea', 'Japan']
 
@@ -21,6 +25,14 @@ export function TripForm({ trip, onClose, onSaved, onDeleted }: {
   const [cities, setCities] = useState<TripCity[]>(trip?.cities?.length ? trip.cities : [{ city: '', country: '' }])
   const [error, setError] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [coverFile, setCoverFile] = useState<File>()
+  const [coverRemoved, setCoverRemoved] = useState(false)
+  const [picked, setPicked] = useState<Record<string, PaletteKey | undefined>>({})
+  const [saving, setSaving] = useState(false)
+  const colors = useCountryColors()
+  const usedKeys = new Set([...(colors?.values() ?? [])].map((c) => c.key as string))
+  // Countries typed here that don't have a page color yet.
+  const newCountries = [...new Set(cities.map((c) => c.country.trim()).filter(Boolean))].filter((c) => colors && !colors.has(c))
 
   const knownCountries = useLiveQuery(async () => {
     const trips = await db.trips.toArray()
@@ -40,7 +52,15 @@ export function TripForm({ trip, onClose, onSaved, onDeleted }: {
     if (!cleanCities.length) return setError('Add at least one city.')
     if (cleanCities.some((c) => !c.country)) return setError('Each city needs a country.')
     if (endDate && endDate < startDate) return setError('The end date is before the start date.')
-    const data = { title: title.trim(), startDate, endDate: endDate || undefined, cities: cleanCities }
+    if (saving) return
+    setSaving(true)
+    let coverPhotoId = coverRemoved ? undefined : trip?.coverPhotoId
+    if (coverFile) coverPhotoId = await savePhoto(coverFile)
+    if (trip?.coverPhotoId && trip.coverPhotoId !== coverPhotoId) await db.photos.delete(trip.coverPhotoId)
+    // Colors you picked first, then an unused one for anything you skipped.
+    for (const [country, key] of Object.entries(picked)) if (key && newCountries.includes(country)) await setCountryColor(country, key)
+    await ensureCountryColors(cleanCities.map((c) => c.country))
+    const data = { title: title.trim(), startDate, endDate: endDate || undefined, cities: cleanCities, coverPhotoId }
     if (trip) {
       await updateTrip(trip.id, data)
       onSaved?.(trip.id)
@@ -56,7 +76,7 @@ export function TripForm({ trip, onClose, onSaved, onDeleted }: {
       title={trip ? 'Edit trip' : 'New trip'}
       onClose={onClose}
       footer={
-        <Button className="wide" onClick={save}>
+        <Button className="wide" onClick={save} disabled={saving}>
           {trip ? 'Save trip' : 'Create trip'}
         </Button>
       }
@@ -98,6 +118,31 @@ export function TripForm({ trip, onClose, onSaved, onDeleted }: {
           </datalist>
           <button type="button" className="chip" onClick={addCityRow}>+ Add city</button>
         </fieldset>
+
+        {newCountries.map((country) => (
+          <div className="field" key={country}>
+            <span>Page color for {country}</span>
+            <SwatchPicker
+              label={`Page color for ${country}`}
+              allowAuto
+              used={usedKeys}
+              value={picked[country]}
+              onChange={(k) => setPicked((p) => ({ ...p, [country]: k }))}
+            />
+            <p className="muted small">Skip it and an unused color is picked for you. You can change it later on its Passport page.</p>
+          </div>
+        ))}
+
+        <div className="field">
+          <span>Cover photo</span>
+          <PhotoPicker
+            file={coverFile}
+            existingId={coverRemoved ? undefined : trip?.coverPhotoId}
+            onPick={(f) => { setCoverFile(f); setCoverRemoved(false) }}
+            onClear={() => { setCoverFile(undefined); setCoverRemoved(true) }}
+          />
+          <p className="muted small">Shown in a vintage two-tone print on the trip's stamp.</p>
+        </div>
 
         {error && <p className="error" role="alert">{error}</p>}
 

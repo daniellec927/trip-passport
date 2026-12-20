@@ -23,6 +23,8 @@ interface Manifest {
   entries: LogEntry[]
   foodStamps: FoodStamp[]
   photos: PhotoMeta[]
+  /** country → palette key (added later, so optional) */
+  countryColors?: Record<string, string>
 }
 
 function photoIdsFor(trips: Trip[], entries: LogEntry[], stamps: FoodStamp[]): string[] {
@@ -32,6 +34,17 @@ function photoIdsFor(trips: Trip[], entries: LogEntry[], stamps: FoodStamp[]): s
     ...stamps.map((s) => s.photoId),
   ].filter((x): x is string => !!x)
   return [...new Set(ids)]
+}
+
+async function countryColorsFor(trips: Trip[], stamps: FoodStamp[]) {
+  const countries = new Set([...trips.flatMap((t) => (t.cities ?? []).map((c) => c.country)), ...stamps.map((s) => s.country)])
+  const rows = await db.settings.where('key').startsWith('countryColor:').toArray()
+  const out: Record<string, string> = {}
+  for (const r of rows) {
+    const c = r.key.slice('countryColor:'.length)
+    if (countries.has(c)) out[c] = r.value as string
+  }
+  return out
 }
 
 async function buildZip(scope: Manifest['scope'], trips: Trip[], entries: LogEntry[], foodStamps: FoodStamp[]) {
@@ -45,6 +58,7 @@ async function buildZip(scope: Manifest['scope'], trips: Trip[], entries: LogEnt
     entries,
     foodStamps,
     photos: photos.map(({ blob: _b, thumb: _t, ...meta }) => meta),
+    countryColors: await countryColorsFor(trips, foodStamps),
   }
   const files: Zippable = { 'manifest.json': strToU8(JSON.stringify(manifest, null, 1)) }
   for (const p of photos) {
@@ -111,7 +125,12 @@ export async function importBackup(file: Blob): Promise<ImportResult> {
     })
   }
 
-  await db.transaction('rw', [db.trips, db.entries, db.foodStamps, db.photos], async () => {
+  await db.transaction('rw', [db.trips, db.entries, db.foodStamps, db.photos, db.settings], async () => {
+    // Country colors: keep any you've already chosen on this phone.
+    for (const [country, key] of Object.entries(m.countryColors ?? {})) {
+      const k = 'countryColor:' + country
+      if (!(await db.settings.get(k))) await db.settings.put({ key: k, value: key })
+    }
     const merge = async <T extends { id: string }>(table: Table<T, string>, items: T[] = []) => {
       const existing = await table.bulkGet(items.map((i) => i.id))
       const fresh = items.filter((_, i) => !existing[i])

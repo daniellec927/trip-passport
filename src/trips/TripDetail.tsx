@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type FoodStamp } from '../db/schema'
-import { StampCard } from '../components/StampCard'
+import { FoodSticker } from '../components/FoodSticker'
+import { fallbackColor, useCountryColors } from '../lib/countryColors'
 import { EmptyState } from '../components/ui/EmptyState'
 import { formatDate } from '../lib/dates'
 import { AddMenu } from '../components/AddMenu'
@@ -17,6 +18,7 @@ export function TripDetail({ tripId, onBack, onScrapbook }: { tripId: string; on
   const stamps = useLiveQuery(() => db.foodStamps.where('tripId').equals(tripId).sortBy('date'), [tripId])
   const entryCount = useLiveQuery(() => db.entries.where('tripId').equals(tripId).count(), [tripId])
   const [sheet, setSheet] = useState<Sheet>({ kind: 'none' })
+  const colors = useCountryColors()
 
   if (trip === undefined) return <main className="screen" />
   if (trip === null) {
@@ -29,11 +31,11 @@ export function TripDetail({ tripId, onBack, onScrapbook }: { tripId: string; on
 
   const cities = trip.cities ?? []
   // Group stamps by city, in the trip's city order, then any others.
-  const groups = new Map<string, { label: string; items: FoodStamp[] }>()
-  for (const c of cities) groups.set(`${c.city}|${c.country}`, { label: c.city, items: [] })
+  const groups = new Map<string, { label: string; country: string; items: FoodStamp[] }>()
+  for (const c of cities) groups.set(`${c.city}|${c.country}`, { label: c.city, country: c.country, items: [] })
   for (const s of stamps ?? []) {
     const key = `${s.city}|${s.country}`
-    if (!groups.has(key)) groups.set(key, { label: s.city, items: [] })
+    if (!groups.has(key)) groups.set(key, { label: s.city, country: s.country, items: [] })
     groups.get(key)!.items.push(s)
   }
   const filled = [...groups.values()].filter((g) => g.items.length)
@@ -57,7 +59,7 @@ export function TripDetail({ tripId, onBack, onScrapbook }: { tripId: string; on
           {trip.endDate ? ` – ${formatDate(trip.endDate)}` : ''}
         </p>
         {trip.photosRemovedAt && <p className="badge">Archived · photos removed from phone</p>}
-        {cities.length > 0 && <p className="hand">{cities.map((c) => c.city).join(' → ')}</p>}
+        {cities.length > 0 && <p className="hand route">{cities.map((c) => c.city).join(' → ')}</p>}
       </header>
 
       <button type="button" className="scrapbook-link" onClick={onScrapbook}>
@@ -79,9 +81,14 @@ export function TripDetail({ tripId, onBack, onScrapbook }: { tripId: string; on
           <h2>
             {g.label} <span className="count">{g.items.length}</span>
           </h2>
-          <div className="stamp-grid">
+          <div className="sticker-row">
             {g.items.map((s) => (
-              <StampCard key={s.id} stamp={s} onOpen={() => setSheet({ kind: 'editStamp', stamp: s })} />
+              <FoodSticker
+                key={s.id}
+                stamp={s}
+                color={(colors?.get(g.country) ?? fallbackColor(g.country)).page}
+                onOpen={() => setSheet({ kind: 'editStamp', stamp: s })}
+              />
             ))}
           </div>
         </section>

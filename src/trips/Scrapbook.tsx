@@ -1,23 +1,19 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type FoodStamp, type LogEntry } from '../db/schema'
-import { StampCard } from '../components/StampCard'
-import { EntryCard } from '../components/EntryCard'
+import { FoodSticker } from '../components/FoodSticker'
 import { AddMenu } from '../components/AddMenu'
+import { RansomTitle } from '../components/RansomTitle'
 import { EmptyState } from '../components/ui/EmptyState'
+import { usePhotoUrl } from '../lib/photos'
+import { todayLocal } from '../lib/dates'
+import { fallbackColor, tiltFor, useCountryColors } from '../lib/countryColors'
 import { ItemSheets, type ItemSheet } from './ItemSheets'
 import { loadLastCity } from './lastCity'
 
 type Item = { kind: 'entry'; at: number; entry: LogEntry } | { kind: 'stamp'; at: number; stamp: FoodStamp }
 
-function parseDate(iso: string) {
-  const [y, m, d] = iso.split('-').map(Number)
-  return new Date(y, m - 1, d)
-}
-
-function dayLabel(iso: string) {
-  return parseDate(iso).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
-}
+const parseDate = (iso: string) => new Date(iso + 'T00:00')
 
 /** Day 1 is the trip's start date. Dates before the trip get no number. */
 function dayNumber(iso: string, start: string): number | undefined {
@@ -25,81 +21,124 @@ function dayNumber(iso: string, start: string): number | undefined {
   return n >= 1 ? n : undefined
 }
 
-/** Small stable tilt from the id, so cards don't jump around on every render. */
-function tiltFor(id: string) {
-  let h = 0
-  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0
-  return ((Math.abs(h) % 5) - 2) * 0.8
+function Polaroid({ entry, onOpen }: { entry: LogEntry; onOpen: () => void }) {
+  const url = usePhotoUrl(entry.photoIds[0], 'full')
+  return (
+    <button type="button" className="polaroid" style={{ ['--tilt' as string]: `${tiltFor(entry.id, 3)}deg` }} onClick={onOpen}>
+      <span className="tape" aria-hidden="true" />
+      {url ? <img src={url} alt="" /> : <span className="entry-photo-missing">Photo archived</span>}
+      <span className="polaroid-caption">{entry.placeName || entry.city}</span>
+    </button>
+  )
+}
+
+function NoteCard({ entry, onOpen, withPlace }: { entry: LogEntry; onOpen: () => void; withPlace: boolean }) {
+  return (
+    <button type="button" className="note-card" style={{ ['--tilt' as string]: `${tiltFor(entry.id + 'n', 2) / 2}deg` }} onClick={onOpen}>
+      <span className="tape small" aria-hidden="true" />
+      {withPlace && entry.placeName && <span className="torn-label">{entry.placeName}</span>}
+      {entry.note && <span className="note-text">{entry.note}</span>}
+    </button>
+  )
 }
 
 export function Scrapbook({ tripId, onBack }: { tripId: string; onBack: () => void }) {
   const trip = useLiveQuery(() => db.trips.get(tripId), [tripId])
   const entries = useLiveQuery(() => db.entries.where('tripId').equals(tripId).toArray(), [tripId])
   const stamps = useLiveQuery(() => db.foodStamps.where('tripId').equals(tripId).toArray(), [tripId])
+  const colors = useCountryColors()
   const [sheet, setSheet] = useState<ItemSheet>({ kind: 'none' })
+  const [picked, setPicked] = useState<string>()
 
   if (!trip || !entries || !stamps) return <main className="screen" />
 
-  // Mix entries and stamps, grouped by date. Within a day, the order they were added.
+  // Mix entries and stamps by date. Within a day, the order they were added.
   const byDay = new Map<string, Item[]>()
-  for (const e of entries) {
-    const list = byDay.get(e.date) ?? []
-    list.push({ kind: 'entry', at: e.time ? Date.parse(`${e.date}T${e.time}`) : e.createdAt, entry: e })
-    byDay.set(e.date, list)
-  }
-  for (const s of stamps) {
-    const list = byDay.get(s.date) ?? []
-    list.push({ kind: 'stamp', at: s.createdAt, stamp: s })
-    byDay.set(s.date, list)
-  }
+  const push = (date: string, it: Item) => byDay.set(date, [...(byDay.get(date) ?? []), it])
+  for (const e of entries) push(e.date, { kind: 'entry', at: e.time ? Date.parse(`${e.date}T${e.time}`) : e.createdAt, entry: e })
+  for (const s of stamps) push(s.date, { kind: 'stamp', at: s.createdAt, stamp: s })
   const days = [...byDay.keys()].sort()
 
+  const today = todayLocal()
+  const day = picked && byDay.has(picked) ? picked : byDay.has(today) ? today : days.at(-1)
+  const items = day ? byDay.get(day)!.sort((a, b) => a.at - b.at) : []
+  const dayIdx = day ? days.indexOf(day) : -1
+
+  // The page title is the city that shows up most that day.
+  const cityCount = new Map<string, number>()
+  for (const it of items) {
+    const c = it.kind === 'entry' ? it.entry.city : it.stamp.city
+    cityCount.set(c, (cityCount.get(c) ?? 0) + 1)
+  }
+  const mainCity = [...cityCount].sort((a, b) => b[1] - a[1])[0]?.[0] ?? trip.cities?.[0]?.city ?? trip.title
+  const countryOf = (c: string) => trip.cities?.find((x) => x.city === c)?.country ?? trip.cities?.[0]?.country ?? ''
+
   const openAdd = async (kind: 'addStamp' | 'addEntry') => setSheet({ kind, city: await loadLastCity(trip) })
+  const stickerColor = (s: FoodStamp) => (colors?.get(s.country) ?? fallbackColor(s.country)).page
 
   return (
-    <main className="screen scrapbook">
+    <main className="screen scrapbook-page">
       <div className="topbar">
         <button type="button" className="link-btn back" onClick={onBack}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M15 5l-7 7 7 7" strokeLinecap="round" strokeLinejoin="round" /></svg>
-          {trip.title}
+          <span className="back-text">{countryOf(mainCity)} · <b>{trip.title}</b></span>
         </button>
       </div>
 
-      <header className="trip-head">
-        <p className="hand">scrapbook</p>
-        <h1>{trip.title}</h1>
-      </header>
-
-      {days.length === 0 && (
-        <EmptyState title="Nothing here yet" hint="Tap + to add an entry or a food stamp. They'll show up day by day." />
+      {days.length > 1 && (
+        <nav className="day-tabs" aria-label="Days">
+          {days.map((d) => {
+            const n = dayNumber(d, trip.startDate)
+            return (
+              <button key={d} type="button" aria-current={d === day ? 'page' : undefined} onClick={() => setPicked(d)}>
+                {n ? `D${n}` : parseDate(d).getDate()}
+              </button>
+            )
+          })}
+        </nav>
       )}
 
-      {days.map((d) => {
-        const n = dayNumber(d, trip.startDate)
-        const items = byDay.get(d)!.sort((a, b) => a.at - b.at)
-        return (
-          <section key={d} className="day" aria-label={dayLabel(d)}>
-            <h2 className="day-head">
-              {n && <span className="day-num">Day {n}</span>}
-              <span className="day-date">{dayLabel(d)}</span>
-            </h2>
-            <div className="day-items">
-              {items.map((it) =>
-                it.kind === 'entry' ? (
-                  <EntryCard
-                    key={it.entry.id}
-                    entry={it.entry}
-                    tilt={tiltFor(it.entry.id)}
-                    onOpen={() => setSheet({ kind: 'editEntry', entry: it.entry })}
-                  />
-                ) : (
-                  <StampCard key={it.stamp.id} stamp={it.stamp} onOpen={() => setSheet({ kind: 'editStamp', stamp: it.stamp })} />
-                ),
-              )}
+      {!day ? (
+        <EmptyState title="Nothing here yet" hint="Tap + to add an entry or a food stamp. Each day gets its own page." />
+      ) : (
+        <article className="day-page" aria-label={parseDate(day).toDateString()}>
+          <header className="day-page-head">
+            <RansomTitle text={mainCity} />
+            <p className="day-date-hand">
+              {dayNumber(day, trip.startDate) ? `Day ${dayNumber(day, trip.startDate)} · ` : ''}
+              {parseDate(day).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+            </p>
+          </header>
+
+          <div className="collage">
+            {items.map((it) => {
+              if (it.kind === 'stamp')
+                return (
+                  <div key={it.stamp.id} className="collage-sticker">
+                    <FoodSticker stamp={it.stamp} color={stickerColor(it.stamp)} onOpen={() => setSheet({ kind: 'editStamp', stamp: it.stamp })} />
+                  </div>
+                )
+              const e = it.entry
+              const open = () => setSheet({ kind: 'editEntry', entry: e })
+              return (
+                <div key={e.id} className="collage-entry">
+                  {e.photoIds.length > 0 && <Polaroid entry={e} onOpen={open} />}
+                  {(e.note || (e.photoIds.length === 0 && e.placeName)) && (
+                    <NoteCard entry={e} onOpen={open} withPlace={e.photoIds.length === 0} />
+                  )}
+                </div>
+              )
+            })}
+          </div>
+
+          {days.length > 1 && (
+            <div className="day-turn">
+              <button type="button" className="link-btn" disabled={dayIdx <= 0} onClick={() => setPicked(days[dayIdx - 1])}>‹ Previous day</button>
+              <button type="button" className="link-btn" disabled={dayIdx >= days.length - 1} onClick={() => setPicked(days[dayIdx + 1])}>Next day ›</button>
             </div>
-          </section>
-        )
-      })}
+          )}
+        </article>
+      )}
 
       <AddMenu onStamp={() => openAdd('addStamp')} onEntry={() => openAdd('addEntry')} />
       <ItemSheets trip={trip} sheet={sheet} onClose={() => setSheet({ kind: 'none' })} />

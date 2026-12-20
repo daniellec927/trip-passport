@@ -9,6 +9,7 @@ import { Button } from '../components/ui/Button'
 import { StarRating } from '../components/StarRating'
 import { PhotoPicker } from '../components/PhotoPicker'
 import { savePhoto } from '../lib/photos'
+import { ensureCountryColors, randomShape } from '../lib/countryColors'
 
 
 /**
@@ -67,12 +68,13 @@ export function StampForm({
         photoId,
       }
       if (stamp) await updateFoodStamp(stamp.id, data)
-      else await addFoodStamp({ ...data, tripId: trip.id })
+      else await addFoodStamp({ ...data, tripId: trip.id, stickerShape: randomShape() })
 
       // A new city typed in "Other" joins the trip's list.
       if (!tripCities.some((c) => sameCity(c, chosen))) {
         await updateTrip(trip.id, { cities: [...tripCities, chosen] })
       }
+      await ensureCountryColors([chosen.country])
       await setSetting(lastCityKey(trip.id), chosen)
       onClose()
     } catch (e) {
