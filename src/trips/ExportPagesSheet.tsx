@@ -85,8 +85,8 @@ export function ExportPagesSheet({ trip, days, day, dayLabel, goTo, pageRef, onC
     if (!files) return
     const r = await shareFiles(files)
     if (r.kind === 'shared') return onClose()
-    if (r.kind === 'cancelled') return
-    // No share sheet: download on a computer, and show the pages to save by hand on a phone.
+    // Anything but a finished share: download on a computer, and keep the pages on screen to save by hand.
+    if (r.kind === 'cancelled') return setManual('cancelled')
     if (!isIOS()) files.forEach(downloadFile)
     setManual(r.reason)
   }
@@ -134,14 +134,17 @@ export function ExportPagesSheet({ trip, days, day, dayLabel, goTo, pageRef, onC
             Ready: {files.length > 1 ? `${files.length} images` : files[0].name}, {(size / 1024 / 1024).toFixed(1)} MB.
           </p>
         )}
-        {manual && files && (
+        {/* On iPhone the pages show as soon as they're ready, so saving never depends on the share sheet. */}
+        {files && (manual || isIOS()) && (
           <div className="export-manual" role="status">
             {isIOS() ? (
               <p>
-                The share sheet didn't open ({manual}), so here are your pages.{' '}
                 {choice === 'pdf'
                   ? 'Tap Open PDF, then the share button, then Save to Files.'
-                  : 'Press and hold an image, then tap Save to Photos.'}
+                  : files.length > 1
+                    ? 'Press and hold each image below, then tap Save to Photos.'
+                    : 'Press and hold the image below, then tap Save to Photos.'}
+                {manual && manual !== 'cancelled' && <span className="muted small"> (Share menu: {manual})</span>}
               </p>
             ) : (
               <p>Saved to your Downloads folder. You can also open them here.</p>

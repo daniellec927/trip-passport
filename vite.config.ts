@@ -5,6 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 // GitHub Pages serves the app from https://<user>.github.io/trip-passport/
 export default defineConfig({
   base: '/trip-passport/',
+  define: { __APP_BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')) },
   plugins: [
     react(),
     VitePWA({

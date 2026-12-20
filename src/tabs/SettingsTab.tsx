@@ -139,6 +139,7 @@ export function SettingsTab() {
           {persisted !== null && (
             <p className="muted tight">Protected storage: {persisted ? 'on' : 'off (add the app to your home screen)'}</p>
           )}
+          <p className="muted tight small">App version: {__APP_BUILD__}</p>
         </Card>
       </div>
     </main>
