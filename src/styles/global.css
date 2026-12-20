@@ -2313,3 +2313,48 @@ a.song-sticker:active {
   font-weight: 600;
 }
 .toggle-row input { width: 22px; height: 22px; accent-color: var(--ink); }
+
+.kbd-sticker-box {
+  min-height: 64px;
+  padding: 10px 14px;
+  border: 1.5px dashed var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 17px;
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.kbd-sticker-box:focus { border-color: var(--ink); border-style: solid; }
+.kbd-sticker-box img { max-height: 80px; }
+
+.tape-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tape-swatch {
+  appearance: none;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font: 600 13px var(--font-body);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.tape-swatch span {
+  display: block;
+  width: 28px;
+  height: 14px;
+  transform: rotate(-6deg);
+  border-left: 2px dotted rgba(255, 255, 255, 0.6);
+  border-right: 2px dotted rgba(255, 255, 255, 0.6);
+}
+.tape-swatch:not(.auto):not(.none) { padding: 0 6px; }
+.tape-swatch[aria-pressed='true'] { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink) inset; }

@@ -91,7 +91,8 @@ export type PageSticker = {
   | { kind: 'cityStamp'; city: string; country: string }
   | { kind: 'note'; text: string }
   | { kind: 'food'; stampId: string } // one of my food stamps, placed again
-  | { kind: 'photo'; photoId: string; tape: boolean } // a scan, map or saved sticker, no frame
+  // a scan, map or saved sticker, no frame. tapeColor: one of TAPES, or unset for the automatic one.
+  | { kind: 'photo'; photoId: string; tape: boolean; tapeColor?: string }
 )
 
 /**

@@ -8,6 +8,8 @@ import { newId } from '../lib/ids'
 import { placementId, randomPlacement } from '../lib/layout'
 import { PhotoPicker } from '../components/PhotoPicker'
 import { savePhoto } from '../lib/photos'
+import { TAPES } from '../components/PageStickers'
+import { KeyboardStickerBox } from '../components/KeyboardStickerBox'
 
 export type StickerKind = PageSticker['kind']
 type Body = PageSticker extends infer T ? (T extends PageSticker ? Omit<T, 'id' | 'tripId' | 'date' | 'createdAt' | 'updatedAt'> : never) : never
@@ -40,7 +42,8 @@ export function StickerForm({ trip, date, kind, sticker, onClose }: {
   const [text, setText] = useState(s?.text ?? '')
   const [stampId, setStampId] = useState(s?.stampId ?? '')
   const [file, setFile] = useState<File>()
-  const [tape, setTape] = useState(sticker?.kind === 'photo' ? sticker.tape : true)
+  // 'auto', 'none', or one of the TAPES colors
+  const [tape, setTape] = useState<string>(sticker?.kind === 'photo' ? (!sticker.tape ? 'none' : sticker.tapeColor ?? 'auto') : 'auto')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const stamps = useLiveQuery(() => (kind === 'food' ? db.foodStamps.where('tripId').equals(trip.id).sortBy('date') : []), [trip.id, kind])
@@ -68,7 +71,7 @@ export function StickerForm({ trip, date, kind, sticker, onClose }: {
       setSaving(true)
       const photoId = file ? await savePhoto(file, { keepAlpha: true }) : old!
       if (file && old) await db.photos.delete(old)
-      body = { kind, photoId, tape }
+      body = { kind, photoId, tape: tape !== 'none', tapeColor: tape === 'auto' || tape === 'none' ? undefined : tape }
     }
     const now = Date.now()
     if (sticker) {
@@ -188,10 +191,19 @@ export function StickerForm({ trip, date, kind, sticker, onClose }: {
               onClear={() => setFile(undefined)}
             />
             <p className="muted small">A scanned ticket, a map, or a sticker you saved on your iPhone. It keeps its own shape and see-through edges.</p>
-            <label className="toggle-row">
-              <input type="checkbox" checked={tape} onChange={(e) => setTape(e.target.checked)} />
-              <span>Tape on top</span>
-            </label>
+            <KeyboardStickerBox onSticker={setFile} />
+            <div className="field" role="group" aria-label="Tape">
+              <span>Tape</span>
+              <div className="tape-swatches">
+                <button type="button" className="tape-swatch auto" aria-pressed={tape === 'auto'} onClick={() => setTape('auto')}>Auto</button>
+                {TAPES.map((t) => (
+                  <button key={t.c} type="button" className="tape-swatch" aria-pressed={tape === t.c} aria-label={t.name} onClick={() => setTape(t.c)}>
+                    <span style={{ background: t.c }} />
+                  </button>
+                ))}
+                <button type="button" className="tape-swatch none" aria-pressed={tape === 'none'} onClick={() => setTape('none')}>No tape</button>
+              </div>
+            </div>
           </>
         )}
 

@@ -46,17 +46,32 @@ export function TicketSticker({ s, color, onOpen }: { s: Of<'ticket'>; color: Pa
   )
 }
 
-const TAPES = ['rgba(201, 84, 47, 0.5)', 'rgba(157, 179, 162, 0.7)', 'rgba(233, 196, 106, 0.7)', 'rgba(168, 80, 90, 0.45)', 'rgba(31, 78, 102, 0.4)', 'rgba(242, 167, 187, 0.65)']
+export const TAPES = [
+  { name: 'Brick', c: 'rgba(201, 84, 47, 0.5)' },
+  { name: 'Sage', c: 'rgba(157, 179, 162, 0.7)' },
+  { name: 'Mustard', c: 'rgba(233, 196, 106, 0.7)' },
+  { name: 'Rose', c: 'rgba(168, 80, 90, 0.45)' },
+  { name: 'Harbor', c: 'rgba(31, 78, 102, 0.4)' },
+  { name: 'Pink', c: 'rgba(242, 167, 187, 0.65)' },
+  { name: 'Lilac', c: 'rgba(176, 150, 214, 0.6)' },
+  { name: 'Sky', c: 'rgba(140, 190, 225, 0.6)' },
+]
+
+/** The tape a photo sticker gets when you leave it on Auto: steady per sticker. */
+export function autoTape(id: string) {
+  let h = 0
+  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0
+  return { color: TAPES[Math.abs(h) % 6].c, tilt: (Math.abs(h >> 3) % 14) - 7 }
+}
 
 /** A photo in its own shape, no frame: a scan, a map, or a saved iPhone sticker. Colored tape on top. */
 export function PhotoSticker({ s, onOpen }: { s: Of<'photo'>; onOpen: () => void }) {
   const url = usePhotoUrl(s.photoId, 'full')
-  let h = 0
-  for (const ch of s.id) h = (h * 31 + ch.charCodeAt(0)) | 0
-  const tape = TAPES[Math.abs(h) % TAPES.length]
+  const auto = autoTape(s.id)
+  const tape = s.tapeColor ?? auto.color
   return (
     <button type="button" className="photo-sticker" onClick={onOpen} aria-label="Photo sticker">
-      {s.tape && <span className="washi" style={{ background: tape, ['--washi-tilt' as string]: `${(Math.abs(h >> 3) % 14) - 7}deg` }} aria-hidden="true" />}
+      {s.tape && <span className="washi" style={{ background: tape, ['--washi-tilt' as string]: `${auto.tilt}deg` }} aria-hidden="true" />}
       {url ? <img src={url} alt="" /> : <span className="entry-photo-missing">Photo archived</span>}
     </button>
   )
