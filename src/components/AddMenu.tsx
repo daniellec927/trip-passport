@@ -1,7 +1,12 @@
 import { useState } from 'react'
 
 /** The + button. Tapping it shows two big choices right above the thumb. */
-export function AddMenu({ onStamp, onEntry }: { onStamp: () => void; onEntry: () => void }) {
+export function AddMenu({ onStamp, onEntry, extras }: {
+  onStamp: () => void
+  onEntry: () => void
+  /** Smaller choices shown under the two big ones, like page stickers. */
+  extras?: { label: string; onClick: () => void }[]
+}) {
   const [open, setOpen] = useState(false)
   const pick = (fn: () => void) => () => {
     setOpen(false)
@@ -26,6 +31,16 @@ export function AddMenu({ onStamp, onEntry }: { onStamp: () => void; onEntry: ()
             </svg>
             Food stamp
           </button>
+          {!!extras?.length && (
+            <div className="addmenu-extras" role="group" aria-label="Stickers">
+              <span className="addmenu-extras-label">Stickers</span>
+              {extras.map((x) => (
+                <button key={x.label} type="button" role="menuitem" className="addmenu-extra" onClick={pick(x.onClick)}>
+                  {x.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
       <button

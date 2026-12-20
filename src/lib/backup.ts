@@ -1,11 +1,11 @@
 import type { Table } from 'dexie'
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate'
-import { db, type FoodStamp, type LogEntry, type Photo, type Trip } from '../db/schema'
+import { db, type FoodStamp, type LogEntry, type PageSticker, type Photo, type Placement, type Trip } from '../db/schema'
 import { todayLocal } from './dates'
 
 /**
  * Backup zip layout:
- *   manifest.json            { app, version, exportedAt, trips, entries, foodStamps, photos (meta only) }
+ *   manifest.json            { app, version, exportedAt, trips, entries, foodStamps, stickers, placements, photos (meta only) }
  *   photos/<id>.jpg          full photo
  *   photos/<id>.thumb.jpg    thumbnail
  */
@@ -25,7 +25,12 @@ interface Manifest {
   photos: PhotoMeta[]
   /** country → palette key (added later, so optional) */
   countryColors?: Record<string, string>
+  /** Day page stickers and where everything sits (added later, so optional) */
+  stickers?: PageSticker[]
+  placements?: Placement[]
 }
+
+type PageLayout = { stickers: PageSticker[]; placements: Placement[] }
 
 function photoIdsFor(trips: Trip[], entries: LogEntry[], stamps: FoodStamp[]): string[] {
   const ids = [
@@ -47,7 +52,7 @@ async function countryColorsFor(trips: Trip[], stamps: FoodStamp[]) {
   return out
 }
 
-async function buildZip(scope: Manifest['scope'], trips: Trip[], entries: LogEntry[], foodStamps: FoodStamp[]) {
+async function buildZip(scope: Manifest['scope'], trips: Trip[], entries: LogEntry[], foodStamps: FoodStamp[], layout: PageLayout) {
   const photos = (await db.photos.bulkGet(photoIdsFor(trips, entries, foodStamps))).filter((p): p is Photo => !!p)
   const manifest: Manifest = {
     app: APP_ID,
@@ -59,6 +64,7 @@ async function buildZip(scope: Manifest['scope'], trips: Trip[], entries: LogEnt
     foodStamps,
     photos: photos.map(({ blob: _b, thumb: _t, ...meta }) => meta),
     countryColors: await countryColorsFor(trips, foodStamps),
+    ...layout,
   }
   const files: Zippable = { 'manifest.json': strToU8(JSON.stringify(manifest, null, 1)) }
   for (const p of photos) {
@@ -71,29 +77,33 @@ async function buildZip(scope: Manifest['scope'], trips: Trip[], entries: LogEnt
 }
 
 export async function exportAll() {
-  const [trips, entries, foodStamps] = await Promise.all([
+  const [trips, entries, foodStamps, stickers, placements] = await Promise.all([
     db.trips.toArray(),
     db.entries.toArray(),
     db.foodStamps.toArray(),
+    db.stickers.toArray(),
+    db.placements.toArray(),
   ])
-  const { blob, photoCount } = await buildZip('all', trips, entries, foodStamps)
+  const { blob, photoCount } = await buildZip('all', trips, entries, foodStamps, { stickers, placements })
   return { blob, filename: `trip-passport-backup-${todayLocal()}.zip`, photoCount }
 }
 
 export async function exportTrip(tripId: string) {
   const trip = await db.trips.get(tripId)
   if (!trip) throw new Error('Trip not found')
-  const [entries, foodStamps] = await Promise.all([
+  const [entries, foodStamps, stickers, placements] = await Promise.all([
     db.entries.where('tripId').equals(tripId).toArray(),
     db.foodStamps.where('tripId').equals(tripId).toArray(),
+    db.stickers.where('tripId').equals(tripId).toArray(),
+    db.placements.where('tripId').equals(tripId).toArray(),
   ])
-  const { blob, photoCount } = await buildZip('trip', [trip], entries, foodStamps)
+  const { blob, photoCount } = await buildZip('trip', [trip], entries, foodStamps, { stickers, placements })
   const slug = trip.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'trip'
   return { blob, filename: `trip-passport-${slug}-${trip.startDate}.zip`, photoCount }
 }
 
 export interface ImportResult {
-  added: { trips: number; entries: number; foodStamps: number; photos: number }
+  added: { trips: number; entries: number; foodStamps: number; stickers: number; photos: number }
   skipped: number
 }
 
@@ -111,7 +121,7 @@ export async function importBackup(file: Blob): Promise<ImportResult> {
   if (m.app !== APP_ID) throw new Error("That zip isn't a Trip Passport backup.")
   if (m.version > FORMAT_VERSION) throw new Error('This backup is from a newer version of the app. Update the app first.')
 
-  const result: ImportResult = { added: { trips: 0, entries: 0, foodStamps: 0, photos: 0 }, skipped: 0 }
+  const result: ImportResult = { added: { trips: 0, entries: 0, foodStamps: 0, stickers: 0, photos: 0 }, skipped: 0 }
 
   const photos: Photo[] = []
   for (const meta of m.photos ?? []) {
@@ -125,7 +135,7 @@ export async function importBackup(file: Blob): Promise<ImportResult> {
     })
   }
 
-  await db.transaction('rw', [db.trips, db.entries, db.foodStamps, db.photos, db.settings], async () => {
+  await db.transaction('rw', [db.trips, db.entries, db.foodStamps, db.photos, db.settings, db.stickers, db.placements], async () => {
     // Country colors: keep any you've already chosen on this phone.
     for (const [country, key] of Object.entries(m.countryColors ?? {})) {
       const k = 'countryColor:' + country
@@ -141,6 +151,11 @@ export async function importBackup(file: Blob): Promise<ImportResult> {
     result.added.trips = await merge(db.trips as Table<Trip, string>, (m.trips ?? []).map((t) => ({ ...t, cities: t.cities ?? [] })))
     result.added.entries = await merge(db.entries as Table<LogEntry, string>, m.entries)
     result.added.foodStamps = await merge(db.foodStamps as Table<FoodStamp, string>, m.foodStamps)
+    result.added.stickers = await merge(db.stickers as Table<PageSticker, string>, m.stickers)
+    // Positions you already have on this phone are kept; they don't count as skipped items.
+    const before = result.skipped
+    await merge(db.placements as Table<Placement, string>, m.placements)
+    result.skipped = before
     // Photos are matched by id, so a trip whose photos were removed gets them back.
     const restored = await merge(db.photos as Table<Photo, string>, photos)
     result.added.photos = restored

@@ -22,7 +22,7 @@ export async function updateTrip(id: string, changes: Partial<Omit<Trip, 'id' | 
 
 /** Deletes a trip with its entries, food stamps and their photos. */
 export async function deleteTrip(id: string) {
-  await db.transaction('rw', [db.trips, db.entries, db.foodStamps, db.photos], async () => {
+  await db.transaction('rw', [db.trips, db.entries, db.foodStamps, db.photos, db.stickers, db.placements], async () => {
     const trip = await db.trips.get(id)
     const entries = await db.entries.where('tripId').equals(id).toArray()
     const stamps = await db.foodStamps.where('tripId').equals(id).toArray()
@@ -34,6 +34,8 @@ export async function deleteTrip(id: string) {
     await db.photos.bulkDelete(photoIds)
     await db.entries.where('tripId').equals(id).delete()
     await db.foodStamps.where('tripId').equals(id).delete()
+    await db.stickers.where('tripId').equals(id).delete()
+    await db.placements.where('tripId').equals(id).delete()
     await db.trips.delete(id)
   })
 }

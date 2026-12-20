@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, type FoodStamp, type LogEntry } from '../db/schema'
+import { db, type FoodStamp, type LogEntry, type PageSticker } from '../db/schema'
 import { FoodSticker } from '../components/FoodSticker'
 import { AddMenu } from '../components/AddMenu'
 import { RansomTitle } from '../components/RansomTitle'
@@ -11,8 +11,15 @@ import { todayLocal } from '../lib/dates'
 import { fallbackColor, tiltFor, useCountryColors } from '../lib/countryColors'
 import { ItemSheets, type ItemSheet } from './ItemSheets'
 import { loadLastCity } from './lastCity'
+import { FreePage, type FreeItem } from './FreePage'
+import { StickerForm, type StickerKind } from './StickerForm'
+import { CityStampSticker, HandNote, TicketSticker } from '../components/PageStickers'
+import { ITEM_HEIGHT } from '../lib/layout'
 
-type Item = { kind: 'entry'; at: number; entry: LogEntry } | { kind: 'stamp'; at: number; stamp: FoodStamp }
+type Item =
+  | { kind: 'entry'; at: number; entry: LogEntry }
+  | { kind: 'stamp'; at: number; stamp: FoodStamp }
+  | { kind: 'sticker'; at: number; sticker: PageSticker }
 
 const parseDate = (iso: string) => new Date(iso + 'T00:00')
 
@@ -50,14 +57,19 @@ export function Scrapbook({ tripId, onBack }: { tripId: string; onBack: () => vo
   const colors = useCountryColors()
   const [sheet, setSheet] = useState<ItemSheet>({ kind: 'none' })
   const [picked, setPicked] = useState<string>()
+  const stickers = useLiveQuery(() => db.stickers.where('tripId').equals(tripId).toArray(), [tripId])
+  const [stickerSheet, setStickerSheet] = useState<{ kind: StickerKind; sticker?: PageSticker }>()
+  const [arrange, setArrange] = useState(false)
+  const [shuffles, setShuffles] = useState(0)
 
-  if (!trip || !entries || !stamps) return <main className="screen" />
+  if (!trip || !entries || !stamps || !stickers) return <main className="screen" />
 
   // Mix entries and stamps by date. Within a day, the order they were added.
   const byDay = new Map<string, Item[]>()
   const push = (date: string, it: Item) => byDay.set(date, [...(byDay.get(date) ?? []), it])
   for (const e of entries) push(e.date, { kind: 'entry', at: e.time ? Date.parse(`${e.date}T${e.time}`) : e.createdAt, entry: e })
   for (const s of stamps) push(s.date, { kind: 'stamp', at: s.createdAt, stamp: s })
+  for (const s of stickers) push(s.date, { kind: 'sticker', at: s.createdAt, sticker: s })
   const days = [...byDay.keys()].sort()
 
   const today = todayLocal()
@@ -68,6 +80,7 @@ export function Scrapbook({ tripId, onBack }: { tripId: string; onBack: () => vo
   // The page title is the city that shows up most that day.
   const cityCount = new Map<string, number>()
   for (const it of items) {
+    if (it.kind === 'sticker') continue
     const c = it.kind === 'entry' ? it.entry.city : it.stamp.city
     cityCount.set(c, (cityCount.get(c) ?? 0) + 1)
   }
@@ -76,6 +89,36 @@ export function Scrapbook({ tripId, onBack }: { tripId: string; onBack: () => vo
 
   const openAdd = async (kind: 'addStamp' | 'addEntry') => setSheet({ kind, city: await loadLastCity(trip) })
   const stickerColor = (s: FoodStamp) => (colors?.get(s.country) ?? fallbackColor(s.country)).page
+  const pageColor = (country: string) => colors?.get(country) ?? fallbackColor(country)
+  const stampById = new Map(stamps.map((s) => [s.id, s]))
+
+  // Everything on this day's page, each placed freely.
+  const free: FreeItem[] = []
+  for (const it of items) {
+    if (it.kind === 'stamp') {
+      const st = it.stamp
+      free.push({ itemKey: `stamp:${st.id}`, kind: 'stamp', h: ITEM_HEIGHT.stamp, label: st.dish, node: <FoodSticker stamp={st} color={stickerColor(st)} onOpen={() => setSheet({ kind: 'editStamp', stamp: st })} /> })
+    } else if (it.kind === 'entry') {
+      const e = it.entry
+      const open = () => setSheet({ kind: 'editEntry', entry: e })
+      if (e.photoIds.length > 0) free.push({ itemKey: `photo:${e.id}`, kind: 'photo', h: ITEM_HEIGHT.photo, label: `photo of ${e.placeName || e.city}`, node: <Polaroid entry={e} onOpen={open} /> })
+      if (e.note || (e.photoIds.length === 0 && e.placeName))
+        free.push({ itemKey: `text:${e.id}`, kind: 'text', h: ITEM_HEIGHT.text, label: `note about ${e.placeName || e.city}`, node: <NoteCard entry={e} onOpen={open} withPlace={e.photoIds.length === 0} /> })
+    } else {
+      const sk = it.sticker
+      const edit = () => setStickerSheet({ kind: sk.kind, sticker: sk })
+      const key = `sticker:${sk.id}`
+      if (sk.kind === 'ticket') free.push({ itemKey: key, kind: 'ticket', h: ITEM_HEIGHT.ticket, label: `ticket to ${sk.to}`, node: <TicketSticker s={sk} color={pageColor(countryOf(mainCity))} onOpen={edit} /> })
+      else if (sk.kind === 'cityStamp') free.push({ itemKey: key, kind: 'cityStamp', h: ITEM_HEIGHT.cityStamp, label: `${sk.city} stamp`, node: <CityStampSticker s={sk} color={pageColor(sk.country)} onOpen={edit} /> })
+      else if (sk.kind === 'note') free.push({ itemKey: key, kind: 'note', h: ITEM_HEIGHT.note, label: 'handwritten note', node: <HandNote s={sk} onOpen={edit} /> })
+      else {
+        const st = stampById.get(sk.stampId)
+        if (st) free.push({ itemKey: key, kind: 'food', h: ITEM_HEIGHT.food, label: `${st.dish} sticker`, node: <FoodSticker stamp={st} color={stickerColor(st)} onOpen={edit} /> })
+      }
+    }
+  }
+  const addSticker = (kind: StickerKind) => () => setStickerSheet({ kind })
+  const stickerDay = day ?? (trip.startDate <= today && (!trip.endDate || today <= trip.endDate) ? today : trip.startDate)
 
   return (
     <main className="screen scrapbook-page">
@@ -111,26 +154,18 @@ export function Scrapbook({ tripId, onBack }: { tripId: string; onBack: () => vo
             </p>
           </header>
 
-          <div className="collage">
-            {items.map((it) => {
-              if (it.kind === 'stamp')
-                return (
-                  <div key={it.stamp.id} className="collage-sticker">
-                    <FoodSticker stamp={it.stamp} color={stickerColor(it.stamp)} onOpen={() => setSheet({ kind: 'editStamp', stamp: it.stamp })} />
-                  </div>
-                )
-              const e = it.entry
-              const open = () => setSheet({ kind: 'editEntry', entry: e })
-              return (
-                <div key={e.id} className="collage-entry">
-                  {e.photoIds.length > 0 && <Polaroid entry={e} onOpen={open} />}
-                  {(e.note || (e.photoIds.length === 0 && e.placeName)) && (
-                    <NoteCard entry={e} onOpen={open} withPlace={e.photoIds.length === 0} />
-                  )}
-                </div>
-              )
-            })}
+          <div className="arrange-bar">
+            {arrange && (
+              <button type="button" className="chip" onClick={() => setShuffles((n) => n + 1)}>
+                Shuffle
+              </button>
+            )}
+            <button type="button" className={`chip${arrange ? ' on' : ''}`} aria-pressed={arrange} onClick={() => setArrange((a) => !a)}>
+              {arrange ? 'Done' : 'Arrange'}
+            </button>
           </div>
+
+          <FreePage key={day} tripId={trip.id} date={day} items={free} arrange={arrange} shuffleSignal={shuffles} />
 
           {!!trip.themeSongs?.length && (
             <div className="song-stickers" aria-label="Trip theme songs">
@@ -150,8 +185,22 @@ export function Scrapbook({ tripId, onBack }: { tripId: string; onBack: () => vo
         </article>
       )}
 
-      <AddMenu onStamp={() => openAdd('addStamp')} onEntry={() => openAdd('addEntry')} />
+      {!arrange && (
+        <AddMenu
+          onStamp={() => openAdd('addStamp')}
+          onEntry={() => openAdd('addEntry')}
+          extras={[
+            { label: 'Ticket', onClick: addSticker('ticket') },
+            { label: 'City stamp', onClick: addSticker('cityStamp') },
+            { label: 'Note', onClick: addSticker('note') },
+            { label: 'Food sticker', onClick: addSticker('food') },
+          ]}
+        />
+      )}
       <ItemSheets trip={trip} sheet={sheet} onClose={() => setSheet({ kind: 'none' })} />
+      {stickerSheet && (
+        <StickerForm trip={trip} date={stickerSheet.sticker?.date ?? stickerDay} kind={stickerSheet.kind} sticker={stickerSheet.sticker} onClose={() => setStickerSheet(undefined)} />
+      )}
     </main>
   )
 }

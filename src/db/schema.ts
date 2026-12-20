@@ -78,6 +78,38 @@ export interface FoodStamp {
   updatedAt: number
 }
 
+/** A decoration placed on a scrapbook day page. */
+export type PageSticker = {
+  id: string
+  tripId: string
+  date: string // the day page it sits on
+  createdAt: number
+  updatedAt: number
+} & (
+  | { kind: 'ticket'; mode: 'train' | 'flight'; from: string; to: string; ticketDate?: string; time?: string; seat?: string }
+  | { kind: 'cityStamp'; city: string; country: string }
+  | { kind: 'note'; text: string }
+  | { kind: 'food'; stampId: string } // one of my food stamps, placed again
+)
+
+/**
+ * Where something sits on a day page. id = `${tripId}|${date}|${itemKey}`.
+ * itemKey: 'photo:<entryId>', 'text:<entryId>', 'stamp:<foodStampId>' or 'sticker:<stickerId>'.
+ * x and y are the item's center in page widths (0..1 across, any value down), so it
+ * looks the same on any phone. rot is degrees, scale 1 = normal size, z = stacking order.
+ */
+export interface Placement {
+  id: string
+  tripId: string
+  date: string
+  itemKey: string
+  x: number
+  y: number
+  rot: number
+  scale: number
+  z: number
+}
+
 /** Photos live in their own table so lists stay fast. */
 export interface Photo {
   id: string
@@ -99,6 +131,8 @@ export const db = new Dexie('trip-passport') as Dexie & {
   foodStamps: EntityTable<FoodStamp, 'id'>
   photos: EntityTable<Photo, 'id'>
   settings: EntityTable<Setting, 'key'>
+  stickers: EntityTable<PageSticker, 'id'>
+  placements: EntityTable<Placement, 'id'>
 }
 
 // Only indexed fields are listed. Booleans can't be indexed in IndexedDB,
@@ -109,4 +143,10 @@ db.version(1).stores({
   foodStamps: 'id, tripId, date, country, city, [country+city]',
   photos: 'id',
   settings: 'key',
+})
+
+// v2: day page stickers and free layout.
+db.version(2).stores({
+  stickers: 'id, tripId, date',
+  placements: 'id, tripId, [tripId+date]',
 })

@@ -65,6 +65,7 @@ export function SettingsTab() {
         a.trips && `${a.trips} trip${a.trips > 1 ? 's' : ''}`,
         a.foodStamps && `${a.foodStamps} stamp${a.foodStamps > 1 ? 's' : ''}`,
         a.entries && `${a.entries} log${a.entries > 1 ? 's' : ''}`,
+        a.stickers && `${a.stickers} sticker${a.stickers > 1 ? 's' : ''}`,
         a.photos && `${a.photos} photo${a.photos > 1 ? 's' : ''}`,
       ].filter(Boolean)
       const added = parts.length ? `Added ${parts.join(', ')}.` : 'Nothing new to add.'
