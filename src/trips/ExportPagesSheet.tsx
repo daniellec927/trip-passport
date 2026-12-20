@@ -1,8 +1,10 @@
-import { useState, type RefObject } from 'react'
+import { useEffect, useState, type RefObject } from 'react'
 import type { Trip } from '../db/schema'
 import { Sheet } from '../components/ui/Sheet'
 import { Button } from '../components/ui/Button'
-import { capturePage, pagesToPdf, shareFiles, type PageShot } from '../lib/exportPages'
+import { capturePage, downloadFile, pagesToPdf, shareFiles, type PageShot } from '../lib/exportPages'
+
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 
 type Choice = 'page' | 'pdf' | 'images'
 
@@ -39,10 +41,20 @@ export function ExportPagesSheet({ trip, days, day, dayLabel, goTo, pageRef, onC
   const [progress, setProgress] = useState<string>()
   const [files, setFiles] = useState<File[]>()
   const [error, setError] = useState('')
+  // When the share sheet can't be used, the pages are shown here to save by hand.
+  const [manual, setManual] = useState<string>()
+  const [urls, setUrls] = useState<string[]>([])
+  useEffect(() => {
+    if (!files) return setUrls([])
+    const u = files.map((f) => URL.createObjectURL(f))
+    setUrls(u)
+    return () => u.forEach((x) => URL.revokeObjectURL(x))
+  }, [files])
   const slug = trip.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'trip'
 
   const run = async () => {
     setError('')
+    setManual(undefined)
     setFiles(undefined)
     try {
       const targets = choice === 'page' ? [day] : days
@@ -70,7 +82,13 @@ export function ExportPagesSheet({ trip, days, day, dayLabel, goTo, pageRef, onC
 
   // Sharing needs a fresh tap on iPhone, so saving is its own button once the files are ready.
   const save = async () => {
-    if (files && (await shareFiles(files))) onClose()
+    if (!files) return
+    const r = await shareFiles(files)
+    if (r.kind === 'shared') return onClose()
+    if (r.kind === 'cancelled') return
+    // No share sheet: download on a computer, and show the pages to save by hand on a phone.
+    if (!isIOS()) files.forEach(downloadFile)
+    setManual(r.reason)
   }
 
   const size = files ? files.reduce((n, f) => n + f.size, 0) : 0
@@ -115,6 +133,31 @@ export function ExportPagesSheet({ trip, days, day, dayLabel, goTo, pageRef, onC
           <p className="ok-note" role="status">
             Ready: {files.length > 1 ? `${files.length} images` : files[0].name}, {(size / 1024 / 1024).toFixed(1)} MB.
           </p>
+        )}
+        {manual && files && (
+          <div className="export-manual" role="status">
+            {isIOS() ? (
+              <p>
+                The share sheet didn't open ({manual}), so here are your pages.{' '}
+                {choice === 'pdf'
+                  ? 'Tap Open PDF, then the share button, then Save to Files.'
+                  : 'Press and hold an image, then tap Save to Photos.'}
+              </p>
+            ) : (
+              <p>Saved to your Downloads folder. You can also open them here.</p>
+            )}
+            {choice === 'pdf' ? (
+              <a className="btn secondary wide" href={urls[0]} target="_blank" rel="noopener">
+                Open PDF
+              </a>
+            ) : (
+              <div className="export-previews">
+                {urls.map((u, i) => (
+                  <img key={u} src={u} alt={`Page ${i + 1}`} />
+                ))}
+              </div>
+            )}
+          </div>
         )}
         {error && <p className="error" role="alert">{error}</p>}
       </div>

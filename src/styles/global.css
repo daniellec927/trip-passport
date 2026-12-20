@@ -2379,3 +2379,7 @@ a.song-sticker:active {
 .export-choice span { font-size: 14px; color: var(--ink-soft); }
 .export-choice[aria-checked='true'] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; }
 .ok-note { margin: 0; font-weight: 600; color: #2f5d50; }
+.export-manual { display: flex; flex-direction: column; gap: 10px; }
+.export-manual p { margin: 0; }
+.export-previews { display: flex; flex-direction: column; gap: 12px; }
+.export-previews img { width: 100%; border-radius: 8px; box-shadow: var(--shadow); -webkit-touch-callout: default; }

@@ -65,23 +65,30 @@ export async function pagesToPdf(shots: PageShot[]): Promise<Blob> {
   return pdf!.output('blob')
 }
 
-/** Hands files to the share sheet (Save Image / Save to Files), or downloads them. */
-export async function shareFiles(files: File[]): Promise<boolean> {
-  if (navigator.canShare?.({ files })) {
-    try {
-      await navigator.share({ files })
-      return true
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return false
-    }
+export type ShareResult = { kind: 'shared' } | { kind: 'cancelled' } | { kind: 'unavailable'; reason: string }
+
+/**
+ * Hands files to the share sheet (Save Image / Save to Files). If the phone can't share
+ * them, says why, so the sheet can show the pages to save by hand instead.
+ */
+export async function shareFiles(files: File[]): Promise<ShareResult> {
+  if (!navigator.share || !navigator.canShare) return { kind: 'unavailable', reason: 'no-share' }
+  if (!navigator.canShare({ files })) return { kind: 'unavailable', reason: 'cant-share-files' }
+  try {
+    await navigator.share({ files })
+    return { kind: 'shared' }
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') return { kind: 'cancelled' }
+    return { kind: 'unavailable', reason: e instanceof Error ? e.name : 'error' }
   }
-  for (const f of files) {
-    const url = URL.createObjectURL(f)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = f.name
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
-  }
-  return true
+}
+
+/** Desktop browsers: a normal download. (On an iPhone home-screen app this does nothing.) */
+export function downloadFile(f: File) {
+  const url = URL.createObjectURL(f)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = f.name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
