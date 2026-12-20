@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { todayLocal } from '../lib/dates'
 import { PhotoPicker } from '../components/PhotoPicker'
+import { ThemeSongsSheet } from './ThemeSongsSheet'
 import { SwatchPicker } from '../components/SwatchPicker'
 import { savePhoto } from '../lib/photos'
 import { ensureCountryColors, setCountryColor, useCountryColors, type PaletteKey } from '../lib/countryColors'
@@ -29,6 +30,9 @@ export function TripForm({ trip, onClose, onSaved, onDeleted }: {
   const [coverRemoved, setCoverRemoved] = useState(false)
   const [picked, setPicked] = useState<Record<string, PaletteKey | undefined>>({})
   const [saving, setSaving] = useState(false)
+  // After the trip is saved, the optional Theme songs step opens.
+  const [songsFor, setSongsFor] = useState<string>()
+  const savedTrip = useLiveQuery(() => (songsFor ? db.trips.get(songsFor) : undefined), [songsFor])
   const colors = useCountryColors()
   const usedKeys = new Set([...(colors?.values() ?? [])].map((c) => c.key as string))
   // Countries typed here that don't have a page color yet.
@@ -61,14 +65,22 @@ export function TripForm({ trip, onClose, onSaved, onDeleted }: {
     for (const [country, key] of Object.entries(picked)) if (key && newCountries.includes(country)) await setCountryColor(country, key)
     await ensureCountryColors(cleanCities.map((c) => c.country))
     const data = { title: title.trim(), startDate, endDate: endDate || undefined, cities: cleanCities, coverPhotoId }
-    if (trip) {
-      await updateTrip(trip.id, data)
-      onSaved?.(trip.id)
-    } else {
-      const id = await addTrip({ ...data, people: [] })
-      onSaved?.(id)
-    }
-    onClose()
+    const id = trip ? trip.id : await addTrip({ ...data, people: [] })
+    if (trip) await updateTrip(trip.id, data)
+    setSongsFor(id)
+  }
+
+  if (songsFor) {
+    if (!savedTrip) return null
+    return (
+      <ThemeSongsSheet
+        trip={savedTrip}
+        onClose={() => {
+          onSaved?.(songsFor)
+          onClose()
+        }}
+      />
+    )
   }
 
   return (

@@ -4,6 +4,7 @@ import { db, type FoodStamp, type LogEntry } from '../db/schema'
 import { FoodSticker } from '../components/FoodSticker'
 import { AddMenu } from '../components/AddMenu'
 import { RansomTitle } from '../components/RansomTitle'
+import { SongSticker } from '../components/SongSticker'
 import { EmptyState } from '../components/ui/EmptyState'
 import { usePhotoUrl } from '../lib/photos'
 import { todayLocal } from '../lib/dates'
@@ -130,6 +131,15 @@ export function Scrapbook({ tripId, onBack }: { tripId: string; onBack: () => vo
               )
             })}
           </div>
+
+          {!!trip.themeSongs?.length && (
+            <div className="song-stickers" aria-label="Trip theme songs">
+              {trip.themeSongs.map((song) => {
+                const c = colors?.get(countryOf(mainCity)) ?? fallbackColor(countryOf(mainCity))
+                return <SongSticker key={song.id} song={song} color={c.page} accent={c.corner} tilt={tiltFor(song.id, 2)} />
+              })}
+            </div>
+          )}
 
           {days.length > 1 && (
             <div className="day-turn">

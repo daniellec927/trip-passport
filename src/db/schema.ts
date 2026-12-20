@@ -7,11 +7,18 @@ export interface TripCity {
   country: string
 }
 
+export type SongStyle = 'classic' | 'lyrics' | 'vinyl'
+
+/** A trip theme song. Only text is saved (never audio), so it all works offline. */
 export interface ThemeSong {
+  id: string
   title: string
   artist: string
+  /** Spotify or Apple Music link; tapping the sticker opens it. */
+  link?: string
+  /** Typed by you, shown on the Lyrics sticker. */
   lyricLine?: string
-  style: 'classic' | 'lyrics' | 'vinyl'
+  style: SongStyle
 }
 
 /** One trip per outing (Busan, Jeonju and Japan are separate trips). */
@@ -23,7 +30,8 @@ export interface Trip {
   endDate?: string
   cities: TripCity[] // in visiting order
   coverPhotoId?: string
-  themeSong?: ThemeSong
+  /** Up to 3, optional. */
+  themeSongs?: ThemeSong[]
   archived: boolean
   /** Set when the trip was archived and its photos were removed from this phone. */
   photosRemovedAt?: number

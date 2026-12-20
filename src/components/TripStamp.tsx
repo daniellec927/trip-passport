@@ -49,6 +49,14 @@ export function TripStamp({ trip, color, onOpen }: { trip: Trip; color: PaletteC
         </span>
       </span>
       {trip.photosRemovedAt && <span className="trip-stamp-flag">archived</span>}
+      {!!trip.themeSongs?.length && (
+        <span className="vinyl-badge" title="Has a theme song">
+          <span className="vinyl-badge-label" />
+          <span className="sr-only">
+            , {trip.themeSongs.length} theme song{trip.themeSongs.length > 1 ? 's' : ''}
+          </span>
+        </span>
+      )}
     </button>
   )
 }
