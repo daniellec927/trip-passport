@@ -10,7 +10,9 @@ import { PhotoPicker } from '../components/PhotoPicker'
 import { ThemeSongsSheet } from './ThemeSongsSheet'
 import { SwatchPicker } from '../components/SwatchPicker'
 import { savePhoto } from '../lib/photos'
-import { ensureCountryColors, setCountryColor, useCountryColors, type PaletteKey } from '../lib/countryColors'
+import { colorByKey, ensureCountryColors, fallbackColor, setCountryColor, useCountryColors, type PaletteKey } from '../lib/countryColors'
+import { LANDMARKS, LANDMARK_KEYS, landmarkFor, type LandmarkKey } from '../lib/landmarks'
+import { LandmarkArt } from '../components/TripStamp'
 
 const DEFAULT_COUNTRIES = ['South Korea', 'Japan']
 
@@ -30,6 +32,7 @@ export function TripForm({ trip, onClose, onSaved, onDeleted }: {
   const [coverRemoved, setCoverRemoved] = useState(false)
   const [picked, setPicked] = useState<Record<string, PaletteKey | undefined>>({})
   const [saving, setSaving] = useState(false)
+  const [landmark, setLandmark] = useState<LandmarkKey | undefined>(trip?.landmark)
   // After the trip is saved, the optional Theme songs step opens.
   const [songsFor, setSongsFor] = useState<string>()
   const savedTrip = useLiveQuery(() => (songsFor ? db.trips.get(songsFor) : undefined), [songsFor])
@@ -48,6 +51,12 @@ export function TripForm({ trip, onClose, onSaved, onDeleted }: {
   const addCityRow = () => setCities((cs) => [...cs, { city: '', country: cs.at(-1)?.country ?? '' }])
   const removeCityRow = (i: number) => setCities((cs) => cs.filter((_, j) => j !== i))
 
+  // Preview the drawings in the first country's page color.
+  const firstCountry = cities.find((c) => c.country.trim())?.country.trim() ?? ''
+  const pc = (firstCountry && (colors?.get(firstCountry) ?? colorByKey(picked[firstCountry]))) || fallbackColor(firstCountry || 'x')
+  const previewStyle = { ['--ink-c' as string]: pc.page, ['--sun-c' as string]: pc.corner }
+  const autoMark = landmarkFor({ id: trip?.id ?? title, cities, landmark: undefined })
+
   const save = async () => {
     const cleanCities = cities
       .map((c) => ({ city: c.city.trim(), country: c.country.trim() }))
@@ -64,7 +73,7 @@ export function TripForm({ trip, onClose, onSaved, onDeleted }: {
     // Colors you picked first, then an unused one for anything you skipped.
     for (const [country, key] of Object.entries(picked)) if (key && newCountries.includes(country)) await setCountryColor(country, key)
     await ensureCountryColors(cleanCities.map((c) => c.country))
-    const data = { title: title.trim(), startDate, endDate: endDate || undefined, cities: cleanCities, coverPhotoId }
+    const data = { title: title.trim(), startDate, endDate: endDate || undefined, cities: cleanCities, coverPhotoId, landmark }
     const id = trip ? trip.id : await addTrip({ ...data, people: [] })
     if (trip) await updateTrip(trip.id, data)
     setSongsFor(id)
@@ -146,6 +155,23 @@ export function TripForm({ trip, onClose, onSaved, onDeleted }: {
         ))}
 
         <div className="field">
+          <span id="landmark-label">Stamp drawing</span>
+          <div className="landmark-picker" role="radiogroup" aria-labelledby="landmark-label" style={previewStyle}>
+            <button type="button" role="radio" aria-checked={!landmark} className={`landmark-opt${!landmark ? ' on' : ''}`} onClick={() => setLandmark(undefined)}>
+              <span className="landmark-thumb"><LandmarkArt mark={autoMark} /></span>
+              <span>Auto</span>
+            </button>
+            {LANDMARK_KEYS.map((k) => (
+              <button key={k} type="button" role="radio" aria-checked={landmark === k} className={`landmark-opt${landmark === k ? ' on' : ''}`} onClick={() => setLandmark(k)}>
+                <span className="landmark-thumb"><LandmarkArt mark={k} /></span>
+                <span>{LANDMARKS[k].name}</span>
+              </button>
+            ))}
+          </div>
+          <p className="muted small">Auto picks one from your first city (Busan gets the bridge, Kyoto the torii).</p>
+        </div>
+
+        <div className="field">
           <span>Cover photo</span>
           <PhotoPicker
             file={coverFile}
@@ -153,7 +179,7 @@ export function TripForm({ trip, onClose, onSaved, onDeleted }: {
             onPick={(f) => { setCoverFile(f); setCoverRemoved(false) }}
             onClear={() => { setCoverFile(undefined); setCoverRemoved(true) }}
           />
-          <p className="muted small">Shown in a vintage two-tone print on the trip's stamp.</p>
+          <p className="muted small">Kept with the trip. The stamp shows the drawing above.</p>
         </div>
 
         {error && <p className="error" role="alert">{error}</p>}

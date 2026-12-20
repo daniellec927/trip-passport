@@ -1077,7 +1077,8 @@ input[type='date'] {
 .trip-stamp-inner {
   height: 214px;
   border: 1.5px solid var(--ink-c);
-  background: color-mix(in srgb, var(--ink-c) 14%, #fffdf7);
+  --ground-c: color-mix(in srgb, var(--ink-c) 45%, #f6f0e4);
+  background: color-mix(in srgb, var(--ink-c) 16%, #fffdf7);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1105,16 +1106,6 @@ input[type='date'] {
   inset: 0;
   width: 100%;
   height: 100%;
-}
-
-/* Screen-print poster drawn from the cover photo (src/lib/posterize.ts) */
-.trip-stamp-art .poster {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
 }
 
 .trip-stamp-band {
@@ -1995,3 +1986,37 @@ a.song-sticker:active {
   background: var(--stamp-red);
   border: 2px solid var(--nav);
 }
+
+/* Stamp drawing picker in the trip form */
+.landmark-picker {
+  --ground-c: color-mix(in srgb, var(--ink-c) 45%, #f6f0e4);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.landmark-opt {
+  appearance: none;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: none;
+  padding: 4px;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font: 500 11px var(--font-body);
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.landmark-opt.on { border-color: var(--ink); color: var(--ink); font-weight: 700; }
+.landmark-thumb {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 3;
+  border-radius: 8px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ink-c) 16%, #fffdf7);
+}
+.landmark-thumb svg { position: absolute; inset: 0; width: 100%; height: 100%; }

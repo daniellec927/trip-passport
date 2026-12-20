@@ -30,6 +30,8 @@ export interface Trip {
   endDate?: string
   cities: TripCity[] // in visiting order
   coverPhotoId?: string
+  /** Drawing on the trip's stamp; unset = picked from the cities (src/lib/landmarks.ts). */
+  landmark?: import('../lib/landmarks').LandmarkKey
   /** Up to 3, optional. */
   themeSongs?: ThemeSong[]
   archived: boolean
