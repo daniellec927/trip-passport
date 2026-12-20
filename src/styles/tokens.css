@@ -10,10 +10,10 @@
   --sage: #6f8a6a;
   --line: #e4daca;
 
-  --font-display: 'Fraunces', Georgia, serif;
+  --font-display: 'Fraunces Variable', 'Fraunces', Georgia, serif;
   --font-body: 'Inter', system-ui, -apple-system, sans-serif;
   --font-hand: 'Caveat', 'Bradley Hand', cursive;
-  --font-poster: 'Abril Fatface', 'Fraunces', serif;
+  --font-poster: 'Abril Fatface', 'Fraunces Variable', serif;
   --font-type: 'Special Elite', 'Courier New', monospace;
   --rust: #8a3424;
   --nav: #fffbf3;

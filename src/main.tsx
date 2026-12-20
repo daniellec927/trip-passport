@@ -1,5 +1,15 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+// Fonts are bundled (not loaded from Google) so the app works offline from the first launch.
+import '@fontsource-variable/fraunces/opsz.css'
+import '@fontsource/inter/latin-400.css'
+import '@fontsource/inter/latin-500.css'
+import '@fontsource/inter/latin-600.css'
+import '@fontsource/inter/latin-700.css'
+import '@fontsource/caveat/latin-500.css'
+import '@fontsource/caveat/latin-700.css'
+import '@fontsource/abril-fatface/latin-400.css'
+import '@fontsource/special-elite/latin-400.css'
 import './styles/global.css'
 import App from './App'
 

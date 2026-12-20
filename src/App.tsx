@@ -3,6 +3,7 @@ import { TabBar, type TabId } from './components/TabBar'
 import { TripsTab } from './tabs/TripsTab'
 import { PassportTab } from './tabs/PassportTab'
 import { SettingsTab } from './tabs/SettingsTab'
+import { useBackupStatus } from './lib/backupStatus'
 
 const TAB_IDS: TabId[] = ['trips', 'passport', 'settings']
 
@@ -19,6 +20,7 @@ function readHash(): Route {
 
 export default function App() {
   const [route, setRoute] = useState(readHash)
+  const backup = useBackupStatus()
 
   useEffect(() => {
     const onHash = () => setRoute(readHash())
@@ -46,7 +48,7 @@ export default function App() {
       )}
       {route.tab === 'passport' && <PassportTab />}
       {route.tab === 'settings' && <SettingsTab />}
-      <TabBar active={route.tab} onChange={(t) => navigate(t)} />
+      <TabBar active={route.tab} onChange={(t) => navigate(t)} settingsDot={backup?.overdue} />
     </div>
   )
 }

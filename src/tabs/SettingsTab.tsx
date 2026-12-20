@@ -4,6 +4,7 @@ import { db } from '../db/schema'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
 import { exportAll, formatBytes, importBackup, saveFile } from '../lib/backup'
+import { describeLastBackup, markBackedUp, useBackupStatus } from '../lib/backupStatus'
 
 type Status = { kind: 'idle' } | { kind: 'busy'; text: string } | { kind: 'ok'; text: string } | { kind: 'error'; text: string }
 
@@ -32,6 +33,7 @@ export function SettingsTab() {
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const fileRef = useRef<HTMLInputElement>(null)
   const { counts, estimate } = useStorage()
+  const backup = useBackupStatus()
 
   useEffect(() => {
     navigator.storage?.persisted?.().then(setPersisted).catch(() => setPersisted(null))
@@ -44,6 +46,7 @@ export function SettingsTab() {
     try {
       const { blob, filename } = await exportAll()
       const saved = await saveFile(blob, filename)
+      if (saved) await markBackedUp()
       setStatus(saved ? { kind: 'ok', text: `Backup ready: ${filename} (${formatBytes(blob.size)})` } : { kind: 'idle' })
     } catch (e) {
       setStatus({ kind: 'error', text: e instanceof Error ? e.message : 'Export failed.' })
@@ -103,6 +106,19 @@ export function SettingsTab() {
           <p className="muted tight">
             One zip file with every trip, stamp and photo. Save it to Files or iCloud Drive.
           </p>
+          {backup && (
+            <p className="last-backup">
+              <span className="muted">Last backup</span>
+              <strong>{describeLastBackup(backup)}</strong>
+            </p>
+          )}
+          {backup?.overdue && (
+            <p className="backup-reminder" role="status">
+              {backup.lastAt
+                ? `It's been ${backup.daysAgo} days since your last backup. Export one now so nothing is lost if something happens to this phone.`
+                : "You haven't exported a backup yet. Export one so nothing is lost if something happens to this phone."}
+            </p>
+          )}
           <div className="btn-col">
             <Button className="wide" onClick={onExport} disabled={busy}>Export backup</Button>
             <Button className="wide" variant="secondary" onClick={() => fileRef.current?.click()} disabled={busy}>

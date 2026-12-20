@@ -39,7 +39,7 @@ const TABS: { id: TabId; label: string; icon: ReactElement }[] = [
   },
 ]
 
-export function TabBar({ active, onChange }: { active: TabId; onChange: (t: TabId) => void }) {
+export function TabBar({ active, onChange, settingsDot }: { active: TabId; onChange: (t: TabId) => void; settingsDot?: boolean }) {
   return (
     <nav className="tabbar" aria-label="Main">
       {TABS.map((t) => (
@@ -49,8 +49,14 @@ export function TabBar({ active, onChange }: { active: TabId; onChange: (t: TabI
           aria-current={active === t.id ? 'page' : undefined}
           onClick={() => onChange(t.id)}
         >
-          {t.icon}
-          <span>{t.label}</span>
+          <span className="tab-icon">
+            {t.icon}
+            {t.id === 'settings' && settingsDot && <span className="tab-dot" />}
+          </span>
+          <span>
+            {t.label}
+            {t.id === 'settings' && settingsDot && <span className="sr-only"> (backup reminder)</span>}
+          </span>
         </button>
       ))}
     </nav>
