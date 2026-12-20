@@ -1139,95 +1139,88 @@ input[type='date'] {
   background: rgba(255, 253, 247, 0.85);
 }
 
-/* Food stickers */
+/* Food stickers: filled country-color shape with writing (V4 day page) + photo poster badge */
 .sticker {
   appearance: none;
   border: 0;
   padding: 0;
   background: none;
   cursor: pointer;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  color: var(--ink);
+  position: relative;
+  display: inline-block;
+  color: #fffdf7;
   transform: rotate(var(--tilt, 0deg));
-  max-width: 140px;
 }
 
 .sticker-shape {
-  display: block;
-  background: var(--sticker);
-  border: 3px solid #fffdf7;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.25);
-  padding: 5px;
-  overflow: hidden;
-}
-
-.sticker-shape img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  border-radius: inherit;
-}
-
-.sticker-oval .sticker-shape { width: 132px; height: 92px; border-radius: 50%; }
-.sticker-circle .sticker-shape { width: 104px; height: 104px; border-radius: 50%; }
-.sticker-tag .sticker-shape { width: 120px; height: 86px; border-radius: 14px; }
-.sticker-arch .sticker-shape { width: 96px; height: 116px; border-radius: 48px 48px 12px 12px; }
-.sticker-shape img { border-radius: 0; }
-.sticker-oval .sticker-shape img,
-.sticker-circle .sticker-shape img { border-radius: 50%; }
-.sticker-tag .sticker-shape img { border-radius: 9px; }
-.sticker-arch .sticker-shape img { border-radius: 42px 42px 7px 7px; }
-
-.sticker-text {
-  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
   text-align: center;
-  color: #fffdf7;
-  padding: 2px 6px;
+  background: var(--sticker);
+  border: 4px solid #fffdf7;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.22);
+  padding: 8px 12px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.sticker-oval .sticker-shape { width: 144px; height: 104px; border-radius: 50%; }
+.sticker-circle .sticker-shape { width: 118px; height: 118px; border-radius: 50%; }
+.sticker-tag .sticker-shape { width: 136px; height: 94px; border-radius: 14px; }
+.sticker-arch .sticker-shape { width: 112px; height: 128px; border-radius: 56px 56px 12px 12px; padding-top: 16px; }
+
+.sticker-kicker {
+  font: 600 8.5px var(--font-body);
+  letter-spacing: 0.16em;
+  opacity: 0.92;
 }
 
 .sticker-dish {
   font-family: var(--font-poster);
-  font-size: 16px;
   line-height: 1.05;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .sticker-sub {
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  opacity: 0.9;
-  margin-top: 2px;
-}
-
-.sticker-label {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  background: #fffdf7;
-  padding: 3px 10px 4px;
-  border-radius: 10px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+  font: 500 10.5px var(--font-body);
   max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.sticker-label .sticker-dish {
-  color: var(--ink);
-  font-size: 14px;
-  overflow-wrap: anywhere;
+.sticker-stars {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: #f6d77a;
 }
 
-.sticker-local {
-  font-size: 11px;
-  color: var(--ink-soft);
+.sticker-badge {
+  position: absolute;
+  right: -8px;
+  top: -10px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 3px solid #fffdf7;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+  background: var(--sticker);
+}
+
+.sticker-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .sticker-row {
@@ -1361,9 +1354,6 @@ input[type='date'] {
   gap: 16px 12px;
 }
 
-.booklet-page .sticker-label {
-  background: var(--paper);
-}
 
 /* Swatches */
 .swatches {
