@@ -1,5 +1,5 @@
 import type { Trip } from '../db/schema'
-import { usePhotoUrl } from '../lib/photos'
+import { tripPosterPalette, usePosterUrl } from '../lib/posterize'
 import { tiltFor, type PaletteColor } from '../lib/countryColors'
 
 function stampDates(t: Trip) {
@@ -18,9 +18,9 @@ function days(t: Trip) {
   return n > 0 ? `${n}d` : ''
 }
 
-/** A trip as a perforated postage stamp: title, duotone cover photo, ink band with the dates. */
+/** A trip as a perforated postage stamp: title, screen-print poster drawn from the cover photo, ink band with the dates. */
 export function TripStamp({ trip, color, onOpen }: { trip: Trip; color: PaletteColor; onOpen: () => void }) {
-  const url = usePhotoUrl(trip.coverPhotoId, 'full')
+  const url = usePosterUrl(trip.coverPhotoId, tripPosterPalette(color.page, color.corner), 'full', 160)
   return (
     <button
       type="button"
@@ -32,9 +32,7 @@ export function TripStamp({ trip, color, onOpen }: { trip: Trip; color: PaletteC
         <span className="trip-stamp-title">{trip.title}</span>
         <span className="trip-stamp-art" aria-hidden="true">
           {url ? (
-            <span className="duotone">
-              <img src={url} alt="" />
-            </span>
+            <img className="poster" src={url} alt="" />
           ) : (
             <svg viewBox="0 0 150 90" preserveAspectRatio="xMidYMax slice">
               <circle cx="112" cy="28" r="14" fill="var(--sun-c)" />

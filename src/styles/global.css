@@ -1107,30 +1107,14 @@ input[type='date'] {
   height: 100%;
 }
 
-/* Vintage duotone: shadows become the country ink, highlights the paper */
-.duotone {
+/* Screen-print poster drawn from the cover photo (src/lib/posterize.ts) */
+.trip-stamp-art .poster {
   position: absolute;
   inset: 0;
-  background: #f3e6cc;
-  overflow: hidden;
-  display: block;
-}
-
-.duotone img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
-  filter: grayscale(1) contrast(1.15) brightness(1.05);
-  mix-blend-mode: multiply;
-}
-
-.duotone::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--ink-c);
-  mix-blend-mode: lighten;
 }
 
 .trip-stamp-band {
