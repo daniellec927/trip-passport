@@ -7,23 +7,24 @@ const dishSize = (dish: string) => (dish.length <= 9 ? 22 : dish.length <= 14 ? 
 
 /**
  * A die-cut food sticker like the V4 day page: oval, circle, tag or arch filled with the
- * country color, with "FOOD STAMP", the dish name, the local name and the stars.
+ * country color, with the dish name, the local name and the stars.
  * The poster made from the photo sits in a small round badge on the edge.
  */
 export function FoodSticker({ stamp, color, onOpen, size = 'md' }: { stamp: FoodStamp; color: string; onOpen: () => void; size?: 'sm' | 'md' }) {
-  const url = usePosterUrl(stamp.photoId, stickerPosterPalette(color), 'thumb', 128)
+  // Your k-means color for this dish (stamp.stampColor) wins; otherwise the country color.
+  const fill = stamp.stampColor ?? color
+  const url = usePosterUrl(stamp.photoId, stickerPosterPalette(fill), 'thumb', 128)
   const shape = shapeOf(stamp)
   const stars = stamp.rating ? '★'.repeat(stamp.rating) : ''
   return (
     <button
       type="button"
       className={`sticker sticker-${shape} sticker-${size}`}
-      style={{ ['--sticker' as string]: color, ['--tilt' as string]: `${tiltFor(stamp.id, 6)}deg` }}
+      style={{ ['--sticker' as string]: fill, ['--tilt' as string]: `${tiltFor(stamp.id, 6)}deg` }}
       onClick={onOpen}
       aria-label={`Food stamp: ${stamp.dish}${stamp.localName ? `, ${stamp.localName}` : ''}${stamp.rating ? `, ${stamp.rating} stars` : ''}`}
     >
       <span className="sticker-shape" aria-hidden="true">
-        <span className="sticker-kicker">FOOD STAMP</span>
         <span className="sticker-dish" style={{ fontSize: dishSize(stamp.dish) }}>{stamp.dish}</span>
         {stamp.localName && <span className="sticker-sub">{stamp.localName}</span>}
         {stars && <span className="sticker-stars">{stars}</span>}
