@@ -2358,3 +2358,24 @@ a.song-sticker:active {
 }
 .tape-swatch:not(.auto):not(.none) { padding: 0 6px; }
 .tape-swatch[aria-pressed='true'] { border-color: var(--ink); box-shadow: 0 0 0 2px var(--ink) inset; }
+
+/* Export pages sheet */
+.export-choices { display: flex; flex-direction: column; gap: 10px; }
+.export-choice {
+  appearance: none;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font: inherit;
+  cursor: pointer;
+}
+.export-choice strong { font-size: 17px; }
+.export-choice span { font-size: 14px; color: var(--ink-soft); }
+.export-choice[aria-checked='true'] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; }
+.ok-note { margin: 0; font-weight: 600; color: #2f5d50; }

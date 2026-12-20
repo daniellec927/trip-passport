@@ -139,7 +139,11 @@ export function FreePage({ tripId, date, items, arrange, shuffleSignal }: {
 
   return (
     <div className="free-wrap">
-      <div ref={pageRef} className={`free-page${arrange ? ' arranging' : ''}`} style={{ height: `calc(${height.toFixed(3)} * 100cqw)` }}>
+      <div
+        ref={pageRef}
+        className={`free-page${arrange ? ' arranging' : ''}`}
+        data-ready={!!saved && all.every(({ p }) => !!p)}
+        style={{ height: `calc(${height.toFixed(3)} * 100cqw)` }}>
         {all.map(({ i, p }) =>
           p ? (
             <div

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db, type FoodStamp, type LogEntry, type PageSticker } from '../db/schema'
 import { FoodSticker } from '../components/FoodSticker'
@@ -15,6 +15,7 @@ import { FreePage, type FreeItem } from './FreePage'
 import { StickerForm, type StickerKind } from './StickerForm'
 import { CityStampSticker, HandNote, PhotoSticker, TicketSticker } from '../components/PageStickers'
 import { ITEM_HEIGHT } from '../lib/layout'
+import { ExportPagesSheet } from './ExportPagesSheet'
 
 type Item =
   | { kind: 'entry'; at: number; entry: LogEntry }
@@ -61,6 +62,8 @@ export function Scrapbook({ tripId, onBack }: { tripId: string; onBack: () => vo
   const [stickerSheet, setStickerSheet] = useState<{ kind: StickerKind; sticker?: PageSticker }>()
   const [arrange, setArrange] = useState(false)
   const [shuffles, setShuffles] = useState(0)
+  const [exporting, setExporting] = useState(false)
+  const articleRef = useRef<HTMLElement>(null)
 
   if (!trip || !entries || !stamps || !stickers) return <main className="screen" />
 
@@ -150,7 +153,7 @@ export function Scrapbook({ tripId, onBack }: { tripId: string; onBack: () => vo
       {!day ? (
         <EmptyState title="Nothing here yet" hint="Tap + to add an entry or a food stamp. Each day gets its own page." />
       ) : (
-        <article className="day-page" aria-label={parseDate(day).toDateString()}>
+        <article ref={articleRef} className="day-page" data-day={day} aria-label={parseDate(day).toDateString()}>
           <header className="day-page-head">
             <RansomTitle text={mainCity} />
             <p className="day-date-hand">
@@ -163,6 +166,11 @@ export function Scrapbook({ tripId, onBack }: { tripId: string; onBack: () => vo
             {arrange && (
               <button type="button" className="chip" onClick={() => setShuffles((n) => n + 1)}>
                 Shuffle
+              </button>
+            )}
+            {!arrange && (
+              <button type="button" className="chip" onClick={() => setExporting(true)}>
+                Export
               </button>
             )}
             <button type="button" className={`chip${arrange ? ' on' : ''}`} aria-pressed={arrange} onClick={() => setArrange((a) => !a)}>
@@ -195,6 +203,17 @@ export function Scrapbook({ tripId, onBack }: { tripId: string; onBack: () => vo
         />
       )}
       <ItemSheets trip={trip} sheet={sheet} onClose={() => setSheet({ kind: 'none' })} />
+      {exporting && day && (
+        <ExportPagesSheet
+          trip={trip}
+          days={days}
+          day={day}
+          dayLabel={(d) => (dayNumber(d, trip.startDate) ? `day${dayNumber(d, trip.startDate)}` : d)}
+          goTo={setPicked}
+          pageRef={articleRef}
+          onClose={() => setExporting(false)}
+        />
+      )}
       {stickerSheet && (
         <StickerForm trip={trip} date={stickerSheet.sticker?.date ?? stickerDay} kind={stickerSheet.kind} sticker={stickerSheet.sticker} onClose={() => setStickerSheet(undefined)} />
       )}
