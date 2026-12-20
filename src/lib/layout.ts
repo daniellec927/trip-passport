@@ -1,7 +1,7 @@
 import { db, type Placement } from '../db/schema'
 
 /** Rough height of each kind of item, in page widths, used to lay pages out without overlaps. */
-export const ITEM_HEIGHT: Record<string, number> = { photo: 0.66, text: 0.32, stamp: 0.36, ticket: 0.34, cityStamp: 0.42, note: 0.3, food: 0.36, song: 0.24 }
+export const ITEM_HEIGHT: Record<string, number> = { photo: 0.66, text: 0.32, stamp: 0.36, ticket: 0.34, cityStamp: 0.42, note: 0.3, food: 0.36, song: 0.24, photoSticker: 0.5 }
 
 export const placementId = (tripId: string, date: string, itemKey: string) => `${tripId}|${date}|${itemKey}`
 

@@ -32,11 +32,15 @@ interface Manifest {
 
 type PageLayout = { stickers: PageSticker[]; placements: Placement[] }
 
-function photoIdsFor(trips: Trip[], entries: LogEntry[], stamps: FoodStamp[]): string[] {
+/** Photo files are named .jpg, but see-through stickers are PNG inside: tell them apart by their first bytes. */
+const imageType = (b: Uint8Array) => (b[0] === 0x89 && b[1] === 0x50 ? 'image/png' : 'image/jpeg')
+
+function photoIdsFor(trips: Trip[], entries: LogEntry[], stamps: FoodStamp[], stickers: PageSticker[] = []): string[] {
   const ids = [
     ...trips.map((t) => t.coverPhotoId),
     ...entries.flatMap((e) => e.photoIds),
     ...stamps.map((s) => s.photoId),
+    ...stickers.map((s) => (s.kind === 'photo' ? s.photoId : undefined)),
   ].filter((x): x is string => !!x)
   return [...new Set(ids)]
 }
@@ -53,7 +57,7 @@ async function countryColorsFor(trips: Trip[], stamps: FoodStamp[]) {
 }
 
 async function buildZip(scope: Manifest['scope'], trips: Trip[], entries: LogEntry[], foodStamps: FoodStamp[], layout: PageLayout) {
-  const photos = (await db.photos.bulkGet(photoIdsFor(trips, entries, foodStamps))).filter((p): p is Photo => !!p)
+  const photos = (await db.photos.bulkGet(photoIdsFor(trips, entries, foodStamps, layout.stickers))).filter((p): p is Photo => !!p)
   const manifest: Manifest = {
     app: APP_ID,
     version: FORMAT_VERSION,
@@ -130,8 +134,8 @@ export async function importBackup(file: Blob): Promise<ImportResult> {
     if (!full) continue
     photos.push({
       ...meta,
-      blob: new Blob([full as BlobPart], { type: 'image/jpeg' }),
-      thumb: new Blob([(thumb ?? full) as BlobPart], { type: 'image/jpeg' }),
+      blob: new Blob([full as BlobPart], { type: imageType(full) }),
+      thumb: new Blob([(thumb ?? full) as BlobPart], { type: imageType(thumb ?? full) }),
     })
   }
 
@@ -165,11 +169,12 @@ export async function importBackup(file: Blob): Promise<ImportResult> {
   if (result.added.photos) {
     const trips = await db.trips.filter((t) => !!t.photosRemovedAt).toArray()
     for (const t of trips) {
-      const [entries, stamps] = await Promise.all([
+      const [entries, stamps, stickers] = await Promise.all([
         db.entries.where('tripId').equals(t.id).toArray(),
         db.foodStamps.where('tripId').equals(t.id).toArray(),
+        db.stickers.where('tripId').equals(t.id).toArray(),
       ])
-      const ids = photoIdsFor([t], entries, stamps)
+      const ids = photoIdsFor([t], entries, stamps, stickers)
       const have = await db.photos.bulkGet(ids)
       if (have.every(Boolean)) await db.trips.update(t.id, { photosRemovedAt: undefined })
     }
@@ -181,11 +186,12 @@ export async function importBackup(file: Blob): Promise<ImportResult> {
 export async function tripPhotoStats(tripId: string) {
   const trip = await db.trips.get(tripId)
   if (!trip) return { count: 0, bytes: 0 }
-  const [entries, stamps] = await Promise.all([
+  const [entries, stamps, stickers] = await Promise.all([
     db.entries.where('tripId').equals(tripId).toArray(),
     db.foodStamps.where('tripId').equals(tripId).toArray(),
+    db.stickers.where('tripId').equals(tripId).toArray(),
   ])
-  const photos = (await db.photos.bulkGet(photoIdsFor([trip], entries, stamps))).filter((p): p is Photo => !!p)
+  const photos = (await db.photos.bulkGet(photoIdsFor([trip], entries, stamps, stickers))).filter((p): p is Photo => !!p)
   return { count: photos.length, bytes: photos.reduce((n, p) => n + p.blob.size + p.thumb.size, 0) }
 }
 
@@ -194,14 +200,15 @@ export async function tripPhotoStats(tripId: string) {
  * The photo ids stay on the stamps, so importing the archive zip brings them back.
  */
 export async function removeTripPhotos(tripId: string) {
-  await db.transaction('rw', [db.trips, db.entries, db.foodStamps, db.photos], async () => {
+  await db.transaction('rw', [db.trips, db.entries, db.foodStamps, db.photos, db.stickers], async () => {
     const trip = await db.trips.get(tripId)
     if (!trip) return
-    const [entries, stamps] = await Promise.all([
+    const [entries, stamps, stickers] = await Promise.all([
       db.entries.where('tripId').equals(tripId).toArray(),
       db.foodStamps.where('tripId').equals(tripId).toArray(),
+      db.stickers.where('tripId').equals(tripId).toArray(),
     ])
-    await db.photos.bulkDelete(photoIdsFor([trip], entries, stamps))
+    await db.photos.bulkDelete(photoIdsFor([trip], entries, stamps, stickers))
     await db.trips.update(tripId, { photosRemovedAt: Date.now() })
   })
 }

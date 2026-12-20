@@ -13,7 +13,7 @@ import { ItemSheets, type ItemSheet } from './ItemSheets'
 import { loadLastCity } from './lastCity'
 import { FreePage, type FreeItem } from './FreePage'
 import { StickerForm, type StickerKind } from './StickerForm'
-import { CityStampSticker, HandNote, TicketSticker } from '../components/PageStickers'
+import { CityStampSticker, HandNote, PhotoSticker, TicketSticker } from '../components/PageStickers'
 import { ITEM_HEIGHT } from '../lib/layout'
 
 type Item =
@@ -108,8 +108,9 @@ export function Scrapbook({ tripId, onBack }: { tripId: string; onBack: () => vo
       const sk = it.sticker
       const edit = () => setStickerSheet({ kind: sk.kind, sticker: sk })
       const key = `sticker:${sk.id}`
-      if (sk.kind === 'ticket') free.push({ itemKey: key, kind: 'ticket', h: ITEM_HEIGHT.ticket, label: `ticket to ${sk.to}`, node: <TicketSticker s={sk} color={pageColor(countryOf(mainCity))} onOpen={edit} /> })
+      if (sk.kind === 'ticket') free.push({ itemKey: key, kind: 'ticket', h: ITEM_HEIGHT.ticket, label: `${sk.mode === 'admission' ? 'ticket for' : 'ticket to'} ${sk.to}`, node: <TicketSticker s={sk} color={pageColor(countryOf(mainCity))} onOpen={edit} /> })
       else if (sk.kind === 'cityStamp') free.push({ itemKey: key, kind: 'cityStamp', h: ITEM_HEIGHT.cityStamp, label: `${sk.city} stamp`, node: <CityStampSticker s={sk} color={pageColor(sk.country)} onOpen={edit} /> })
+      else if (sk.kind === 'photo') free.push({ itemKey: key, kind: 'photoSticker', h: ITEM_HEIGHT.photoSticker, label: 'photo sticker', node: <PhotoSticker s={sk} onOpen={edit} /> })
       else if (sk.kind === 'note') free.push({ itemKey: key, kind: 'note', h: ITEM_HEIGHT.note, label: 'handwritten note', node: <HandNote s={sk} onOpen={edit} /> })
       else {
         const st = stampById.get(sk.stampId)
@@ -189,6 +190,7 @@ export function Scrapbook({ tripId, onBack }: { tripId: string; onBack: () => vo
             { label: 'City stamp', onClick: addSticker('cityStamp') },
             { label: 'Note', onClick: addSticker('note') },
             { label: 'Food sticker', onClick: addSticker('food') },
+            { label: 'Photo', onClick: addSticker('photo') },
           ]}
         />
       )}

@@ -6,11 +6,20 @@ import { Button } from '../components/ui/Button'
 import { ConfirmButton } from '../components/ConfirmButton'
 import { newId } from '../lib/ids'
 import { placementId, randomPlacement } from '../lib/layout'
+import { PhotoPicker } from '../components/PhotoPicker'
+import { savePhoto } from '../lib/photos'
 
 export type StickerKind = PageSticker['kind']
 type Body = PageSticker extends infer T ? (T extends PageSticker ? Omit<T, 'id' | 'tripId' | 'date' | 'createdAt' | 'updatedAt'> : never) : never
 
-const TITLES: Record<StickerKind, string> = { ticket: 'Ticket', cityStamp: 'City stamp', note: 'Note', food: 'Food sticker' }
+const TITLES: Record<StickerKind, string> = { ticket: 'Ticket', cityStamp: 'City stamp', note: 'Note', food: 'Food sticker', photo: 'Photo sticker' }
+type Mode = 'train' | 'flight' | 'bus' | 'admission'
+const MODES: { m: Mode; label: string }[] = [
+  { m: 'train', label: 'Train' },
+  { m: 'bus', label: 'Bus' },
+  { m: 'flight', label: 'Flight' },
+  { m: 'admission', label: 'Admission' },
+]
 
 /** Add or edit one sticker on a day page. A new sticker lands in a random spot with a small tilt. */
 export function StickerForm({ trip, date, kind, sticker, onClose }: {
@@ -21,7 +30,7 @@ export function StickerForm({ trip, date, kind, sticker, onClose }: {
   onClose: () => void
 }) {
   const s = sticker as Partial<Record<string, string>> | undefined
-  const [mode, setMode] = useState<'train' | 'flight'>(sticker?.kind === 'ticket' ? sticker.mode : 'train')
+  const [mode, setMode] = useState<Mode>(sticker?.kind === 'ticket' ? sticker.mode : 'train')
   const [from, setFrom] = useState(s?.from ?? '')
   const [to, setTo] = useState(s?.to ?? trip.cities?.[0]?.city ?? '')
   const [ticketDate, setTicketDate] = useState(s?.ticketDate ?? date)
@@ -30,14 +39,18 @@ export function StickerForm({ trip, date, kind, sticker, onClose }: {
   const [cityIdx, setCityIdx] = useState(() => Math.max(0, (trip.cities ?? []).findIndex((c) => c.city === s?.city)))
   const [text, setText] = useState(s?.text ?? '')
   const [stampId, setStampId] = useState(s?.stampId ?? '')
+  const [file, setFile] = useState<File>()
+  const [tape, setTape] = useState(sticker?.kind === 'photo' ? sticker.tape : true)
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const stamps = useLiveQuery(() => (kind === 'food' ? db.foodStamps.where('tripId').equals(trip.id).sortBy('date') : []), [trip.id, kind])
 
   const save = async () => {
     let body: Body
     if (kind === 'ticket') {
-      if (!from.trim() || !to.trim()) return setError('Add where the ticket is from and to.')
-      body = { kind, mode, from: from.trim(), to: to.trim(), ticketDate: ticketDate || undefined, time: time || undefined, seat: seat.trim() || undefined }
+      if (mode === 'admission' ? !to.trim() : !from.trim() || !to.trim())
+        return setError(mode === 'admission' ? 'Add the place.' : 'Add where the ticket is from and to.')
+      body = { kind, mode, from: mode === 'admission' ? '' : from.trim(), to: to.trim(), ticketDate: ticketDate || undefined, time: time || undefined, seat: seat.trim() || undefined }
     } else if (kind === 'cityStamp') {
       const c = trip.cities?.[cityIdx]
       if (!c) return setError('This trip has no cities yet.')
@@ -45,9 +58,17 @@ export function StickerForm({ trip, date, kind, sticker, onClose }: {
     } else if (kind === 'note') {
       if (!text.trim()) return setError('Write something on the note.')
       body = { kind, text: text.trim() }
-    } else {
+    } else if (kind === 'food') {
       if (!stampId) return setError('Pick one of your food stamps.')
       body = { kind, stampId }
+    } else {
+      const old = sticker?.kind === 'photo' ? sticker.photoId : undefined
+      if (!file && !old) return setError('Pick a photo or a saved sticker.')
+      if (saving) return
+      setSaving(true)
+      const photoId = file ? await savePhoto(file, { keepAlpha: true }) : old!
+      if (file && old) await db.photos.delete(old)
+      body = { kind, photoId, tape }
     }
     const now = Date.now()
     if (sticker) {
@@ -65,7 +86,8 @@ export function StickerForm({ trip, date, kind, sticker, onClose }: {
 
   const remove = async () => {
     if (!sticker) return
-    await db.transaction('rw', [db.stickers, db.placements], async () => {
+    await db.transaction('rw', [db.stickers, db.placements, db.photos], async () => {
+      if (sticker.kind === 'photo') await db.photos.delete(sticker.photoId)
       await db.stickers.delete(sticker.id)
       await db.placements.delete(placementId(sticker.tripId, sticker.date, `sticker:${sticker.id}`))
     })
@@ -76,7 +98,7 @@ export function StickerForm({ trip, date, kind, sticker, onClose }: {
     <Sheet
       title={sticker ? `Edit ${TITLES[kind].toLowerCase()}` : `New ${TITLES[kind].toLowerCase()}`}
       onClose={onClose}
-      footer={<Button className="wide" onClick={save}>{sticker ? 'Save' : 'Add to page'}</Button>}
+      footer={<Button className="wide" onClick={save} disabled={saving}>{saving ? 'Saving…' : sticker ? 'Save' : 'Add to page'}</Button>}
     >
       <form className="form" onSubmit={(e) => { e.preventDefault(); save() }}>
         {kind === 'ticket' && (
@@ -84,22 +106,39 @@ export function StickerForm({ trip, date, kind, sticker, onClose }: {
             <div className="field" role="group" aria-label="Ticket type">
               <span>Type</span>
               <div className="chips">
-                {(['train', 'flight'] as const).map((m) => (
-                  <button key={m} type="button" className="chip big" aria-pressed={mode === m} onClick={() => setMode(m)}>
-                    {m === 'train' ? 'Train' : 'Flight'}
+                {MODES.map(({ m, label }) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className="chip big"
+                    aria-pressed={mode === m}
+                    onClick={() => {
+                      // The trip's city is a good "to", but not a good place name for an admission ticket.
+                      if (m === 'admission' && to === (trip.cities?.[0]?.city ?? '')) setTo('')
+                      setMode(m)
+                    }}
+                  >
+                    {label}
                   </button>
                 ))}
               </div>
             </div>
-            <div className="row-2">
-              <label className="field"><span>From</span><input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="Seoul" /></label>
-              <label className="field"><span>To</span><input value={to} onChange={(e) => setTo(e.target.value)} placeholder="Busan" /></label>
-            </div>
+            {mode === 'admission' ? (
+              <label className="field"><span>Place</span><input value={to} onChange={(e) => setTo(e.target.value)} placeholder="Gyeongbokgung Palace" /></label>
+            ) : (
+              <div className="row-2">
+                <label className="field"><span>From</span><input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="Seoul" /></label>
+                <label className="field"><span>To</span><input value={to} onChange={(e) => setTo(e.target.value)} placeholder="Busan" /></label>
+              </div>
+            )}
             <div className="row-2">
               <label className="field"><span>Date</span><input type="date" value={ticketDate} onChange={(e) => setTicketDate(e.target.value)} /></label>
               <label className="field"><span>Time</span><input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
             </div>
-            <label className="field"><span>Seat</span><input value={seat} onChange={(e) => setSeat(e.target.value)} placeholder={mode === 'flight' ? '32A' : 'Car 4 · 12A'} /></label>
+            <label className="field">
+              <span>{mode === 'admission' ? 'Details' : 'Seat'}</span>
+              <input value={seat} onChange={(e) => setSeat(e.target.value)} placeholder={mode === 'admission' ? 'Adult · ₩3,000' : mode === 'flight' ? '32A' : mode === 'bus' ? '14' : 'Car 4 · 12A'} />
+            </label>
           </>
         )}
 
@@ -138,6 +177,22 @@ export function StickerForm({ trip, date, kind, sticker, onClose }: {
               <p className="muted small">This trip has no food stamps yet. Add one with + first.</p>
             )}
           </div>
+        )}
+
+        {kind === 'photo' && (
+          <>
+            <PhotoPicker
+              file={file}
+              existingId={sticker?.kind === 'photo' ? sticker.photoId : undefined}
+              onPick={setFile}
+              onClear={() => setFile(undefined)}
+            />
+            <p className="muted small">A scanned ticket, a map, or a sticker you saved on your iPhone. It keeps its own shape and see-through edges.</p>
+            <label className="toggle-row">
+              <input type="checkbox" checked={tape} onChange={(e) => setTape(e.target.checked)} />
+              <span>Tape on top</span>
+            </label>
+          </>
         )}
 
         {error && <p className="error" role="alert">{error}</p>}

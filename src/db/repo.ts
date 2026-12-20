@@ -26,10 +26,12 @@ export async function deleteTrip(id: string) {
     const trip = await db.trips.get(id)
     const entries = await db.entries.where('tripId').equals(id).toArray()
     const stamps = await db.foodStamps.where('tripId').equals(id).toArray()
+    const stickers = await db.stickers.where('tripId').equals(id).toArray()
     const photoIds = [
       trip?.coverPhotoId,
       ...entries.flatMap((e) => e.photoIds),
       ...stamps.map((s) => s.photoId),
+      ...stickers.map((s) => (s.kind === 'photo' ? s.photoId : undefined)),
     ].filter((p): p is string => !!p)
     await db.photos.bulkDelete(photoIds)
     await db.entries.where('tripId').equals(id).delete()

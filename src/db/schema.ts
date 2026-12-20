@@ -86,10 +86,12 @@ export type PageSticker = {
   createdAt: number
   updatedAt: number
 } & (
-  | { kind: 'ticket'; mode: 'train' | 'flight'; from: string; to: string; ticketDate?: string; time?: string; seat?: string }
+  // admission: `to` is the place, `seat` holds details like "Adult · ₩5,000"; `from` is unused.
+  | { kind: 'ticket'; mode: 'train' | 'flight' | 'bus' | 'admission'; from: string; to: string; ticketDate?: string; time?: string; seat?: string }
   | { kind: 'cityStamp'; city: string; country: string }
   | { kind: 'note'; text: string }
   | { kind: 'food'; stampId: string } // one of my food stamps, placed again
+  | { kind: 'photo'; photoId: string; tape: boolean } // a scan, map or saved sticker, no frame
 )
 
 /**

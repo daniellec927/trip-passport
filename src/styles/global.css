@@ -2250,3 +2250,66 @@ a.song-sticker:active {
 /* On a free page the item's own tilt comes from its saved placement. */
 .free-item > :is(.polaroid, .note-card, .sticker, .song-sticker) { transform: none; }
 .free-item > .song-classic { width: 56cqw; }
+
+/* Admission ticket: main part + ADMIT ONE stub */
+.ticket-admission {
+  flex-direction: row;
+  width: 56cqw;
+  min-width: 190px;
+}
+.admit-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.admit-place { font-size: 16px; text-transform: none; }
+.admit-stub {
+  flex: none;
+  width: 34px;
+  border-left: 2px dashed #cfc4b0;
+  background: color-mix(in srgb, var(--sun-c) 35%, #fffdf7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.admit-stub span {
+  writing-mode: vertical-rl;
+  font: 700 10px var(--font-body);
+  letter-spacing: 0.18em;
+  color: var(--ink-c);
+}
+.ticket-bus .ticket-head { background: color-mix(in srgb, var(--ink-c) 80%, #e9a23b); }
+
+/* Photo sticker: no frame, own shape, washi tape */
+.photo-sticker {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  position: relative;
+  display: block;
+  width: 48cqw;
+}
+.photo-sticker img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.22));
+}
+.washi {
+  position: absolute;
+  z-index: 1;
+  top: -10px;
+  left: 50%;
+  width: 70px;
+  height: 20px;
+  transform: translateX(-50%) rotate(var(--washi-tilt, -4deg));
+  border-left: 2px dotted rgba(255, 255, 255, 0.55);
+  border-right: 2px dotted rgba(255, 255, 255, 0.55);
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.toggle-row input { width: 22px; height: 22px; accent-color: var(--ink); }

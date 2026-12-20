@@ -16,11 +16,12 @@ async function decode(file: Blob): Promise<ImageBitmap | HTMLImageElement> {
   }
 }
 
-/** Resize to at most maxWidth px wide (never upscales), as JPEG. */
+/** Resize to at most maxWidth px wide (never upscales), as JPEG (or PNG to keep transparency). */
 export async function resizeImage(
   file: Blob,
   maxWidth: number,
   quality = 0.82,
+  type: 'image/jpeg' | 'image/png' = 'image/jpeg',
 ): Promise<{ blob: Blob; width: number; height: number }> {
   const src = await decode(file)
   const srcW = 'naturalWidth' in src ? src.naturalWidth : src.width
@@ -36,7 +37,7 @@ export async function resizeImage(
   ctx.drawImage(src, 0, 0, width, height)
   if ('close' in src) src.close()
   const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not encode image'))), 'image/jpeg', quality),
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not encode image'))), type, quality),
   )
   // Free the canvas memory right away (iOS has a tight canvas budget).
   canvas.width = canvas.height = 0

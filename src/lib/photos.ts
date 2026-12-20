@@ -7,10 +7,18 @@ import { resizeImage } from './images'
 export const PHOTO_MAX_WIDTH = 1600
 const THUMB_MAX_WIDTH = 400
 
-/** Shrinks the picked file and stores a full copy plus a thumbnail. Returns the photo id. */
-export async function savePhoto(file: Blob): Promise<string> {
-  const full = await resizeImage(file, PHOTO_MAX_WIDTH)
-  const thumb = await resizeImage(full.blob, THUMB_MAX_WIDTH, 0.75)
+/** Image types that can be see-through, like stickers saved from iPhone Photos. */
+const mayHaveAlpha = (f: Blob) => /image\/(png|webp|gif|heic|heif)/.test(f.type)
+
+/**
+ * Shrinks the picked file and stores a full copy plus a thumbnail. Returns the photo id.
+ * keepAlpha keeps see-through backgrounds (saved as PNG, a bit smaller so it stays light).
+ */
+export async function savePhoto(file: Blob, opts: { keepAlpha?: boolean } = {}): Promise<string> {
+  const png = !!opts.keepAlpha && mayHaveAlpha(file)
+  const type = png ? 'image/png' : 'image/jpeg'
+  const full = await resizeImage(file, png ? 1000 : PHOTO_MAX_WIDTH, 0.82, type)
+  const thumb = await resizeImage(full.blob, THUMB_MAX_WIDTH, 0.75, type)
   const id = newId()
   await db.photos.add({
     id,
