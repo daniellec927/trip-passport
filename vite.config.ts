@@ -29,7 +29,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Everything the app needs, fonts included, is cached on first visit.
+        // Everything, fonts included (Korean and Japanese too), is cached on first visit.
         globPatterns: ['**/*.{js,css,html,png,svg,woff2,webmanifest}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,

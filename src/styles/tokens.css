@@ -10,11 +10,11 @@
   --sage: #6f8a6a;
   --line: #e4daca;
 
-  --font-display: 'Fraunces Variable', 'Fraunces', Georgia, serif;
-  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-hand: 'Caveat', 'Bradley Hand', cursive;
-  --font-poster: 'Abril Fatface', 'Fraunces Variable', serif;
-  --font-type: 'Special Elite', 'Courier New', monospace;
+  --font-display: 'Fraunces Variable', 'Fraunces', 'Nanum Myeongjo', 'Shippori Mincho', Georgia, serif;
+  --font-body: 'Inter', -apple-system, system-ui, 'Apple SD Gothic Neo', 'Hiragino Sans', 'Noto Sans KR', 'Noto Sans JP', sans-serif;
+  --font-hand: 'Caveat', 'Gaegu', 'Yomogi', 'Bradley Hand', cursive;
+  --font-poster: 'Abril Fatface', 'Black Han Sans', 'Dela Gothic One', 'Fraunces Variable', serif;
+  --font-type: 'Special Elite', 'Courier New', 'Apple SD Gothic Neo', 'Hiragino Sans', monospace;
   --rust: #8a3424;
   --nav: #fffbf3;
 
