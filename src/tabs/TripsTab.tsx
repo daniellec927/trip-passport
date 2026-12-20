@@ -5,9 +5,18 @@ import { Card } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
 import { formatDate } from '../lib/dates'
 import { TripDetail } from '../trips/TripDetail'
+import { Scrapbook } from '../trips/Scrapbook'
 import { TripForm } from '../trips/TripForm'
 
-export function TripsTab({ tripId, openTrip }: { tripId?: string; openTrip: (id?: string) => void }) {
+export function TripsTab({
+  tripId,
+  view,
+  openTrip,
+}: {
+  tripId?: string
+  view?: 'scrapbook'
+  openTrip: (id?: string, view?: 'scrapbook') => void
+}) {
   const [creating, setCreating] = useState(false)
   const trips = useLiveQuery(async () => {
     const all = await db.trips.orderBy('startDate').reverse().toArray()
@@ -19,7 +28,8 @@ export function TripsTab({ tripId, openTrip }: { tripId?: string; openTrip: (id?
     return m
   })
 
-  if (tripId) return <TripDetail tripId={tripId} onBack={() => openTrip(undefined)} />
+  if (tripId && view === 'scrapbook') return <Scrapbook tripId={tripId} onBack={() => openTrip(tripId)} />
+  if (tripId) return <TripDetail tripId={tripId} onBack={() => openTrip(undefined)} onScrapbook={() => openTrip(tripId, 'scrapbook')} />
 
   return (
     <main className="screen">

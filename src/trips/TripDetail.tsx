@@ -1,19 +1,21 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, type FoodStamp, type TripCity } from '../db/schema'
+import { db, type FoodStamp } from '../db/schema'
 import { StampCard } from '../components/StampCard'
 import { EmptyState } from '../components/ui/EmptyState'
 import { formatDate } from '../lib/dates'
-import { StampForm } from './StampForm'
+import { AddMenu } from '../components/AddMenu'
+import { ItemSheets, type ItemSheet } from './ItemSheets'
 import { loadLastCity } from './lastCity'
 import { TripForm } from './TripForm'
 import { ArchiveSheet } from './ArchiveSheet'
 
-type Sheet = { kind: 'none' } | { kind: 'add'; city?: TripCity } | { kind: 'edit'; stamp: FoodStamp } | { kind: 'trip' } | { kind: 'archive' }
+type Sheet = ItemSheet | { kind: 'trip' } | { kind: 'archive' }
 
-export function TripDetail({ tripId, onBack }: { tripId: string; onBack: () => void }) {
+export function TripDetail({ tripId, onBack, onScrapbook }: { tripId: string; onBack: () => void; onScrapbook: () => void }) {
   const trip = useLiveQuery(() => db.trips.get(tripId), [tripId])
   const stamps = useLiveQuery(() => db.foodStamps.where('tripId').equals(tripId).sortBy('date'), [tripId])
+  const entryCount = useLiveQuery(() => db.entries.where('tripId').equals(tripId).count(), [tripId])
   const [sheet, setSheet] = useState<Sheet>({ kind: 'none' })
 
   if (trip === undefined) return <main className="screen" />
@@ -36,7 +38,7 @@ export function TripDetail({ tripId, onBack }: { tripId: string; onBack: () => v
   }
   const filled = [...groups.values()].filter((g) => g.items.length)
 
-  const openAdd = async () => setSheet({ kind: 'add', city: await loadLastCity(trip) })
+  const openAdd = async (kind: 'addStamp' | 'addEntry') => setSheet({ kind, city: await loadLastCity(trip) })
 
   return (
     <main className="screen">
@@ -58,8 +60,18 @@ export function TripDetail({ tripId, onBack }: { tripId: string; onBack: () => v
         {cities.length > 0 && <p className="hand">{cities.map((c) => c.city).join(' → ')}</p>}
       </header>
 
+      <button type="button" className="scrapbook-link" onClick={onScrapbook}>
+        <span>
+          <strong>Open scrapbook</strong>
+          <span className="muted">
+            Day by day · {entryCount ?? 0} entr{entryCount === 1 ? 'y' : 'ies'}, {stamps?.length ?? 0} stamp{stamps?.length === 1 ? '' : 's'}
+          </span>
+        </span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M9 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+
       {stamps && stamps.length === 0 && (
-        <EmptyState title="No food stamps yet" hint="Tap the + button to add the first thing you ate." />
+        <EmptyState title="No food stamps yet" hint="Tap + to add the first thing you ate." />
       )}
 
       {filled.map((g) => (
@@ -69,7 +81,7 @@ export function TripDetail({ tripId, onBack }: { tripId: string; onBack: () => v
           </h2>
           <div className="stamp-grid">
             {g.items.map((s) => (
-              <StampCard key={s.id} stamp={s} onOpen={() => setSheet({ kind: 'edit', stamp: s })} />
+              <StampCard key={s.id} stamp={s} onOpen={() => setSheet({ kind: 'editStamp', stamp: s })} />
             ))}
           </div>
         </section>
@@ -81,12 +93,11 @@ export function TripDetail({ tripId, onBack }: { tripId: string; onBack: () => v
         </button>
       </div>
 
-      <button type="button" className="fab" aria-label="Add food stamp" onClick={openAdd}>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14" strokeLinecap="round" /></svg>
-      </button>
+      <AddMenu onStamp={() => openAdd('addStamp')} onEntry={() => openAdd('addEntry')} />
 
-      {sheet.kind === 'add' && <StampForm trip={trip} initialCity={sheet.city} onClose={() => setSheet({ kind: 'none' })} />}
-      {sheet.kind === 'edit' && <StampForm trip={trip} stamp={sheet.stamp} onClose={() => setSheet({ kind: 'none' })} />}
+      {sheet.kind !== 'trip' && sheet.kind !== 'archive' && (
+        <ItemSheets trip={trip} sheet={sheet} onClose={() => setSheet({ kind: 'none' })} />
+      )}
       {sheet.kind === 'archive' && <ArchiveSheet trip={trip} onClose={() => setSheet({ kind: 'none' })} />}
       {sheet.kind === 'trip' && <TripForm trip={trip} onClose={() => setSheet({ kind: 'none' })} onDeleted={onBack} />}
     </main>

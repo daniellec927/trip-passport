@@ -4,7 +4,7 @@ import { db, type Trip, type TripCity } from '../db/schema'
 import { addTrip, deleteTrip, updateTrip } from '../db/repo'
 import { Sheet } from '../components/ui/Sheet'
 import { Button } from '../components/ui/Button'
-import { ConfirmButton } from '../components/ConfirmButton'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { todayLocal } from '../lib/dates'
 
 const DEFAULT_COUNTRIES = ['South Korea', 'Japan']
@@ -20,6 +20,7 @@ export function TripForm({ trip, onClose, onSaved, onDeleted }: {
   const [endDate, setEndDate] = useState(trip?.endDate ?? '')
   const [cities, setCities] = useState<TripCity[]>(trip?.cities?.length ? trip.cities : [{ city: '', country: '' }])
   const [error, setError] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
   const knownCountries = useLiveQuery(async () => {
     const trips = await db.trips.toArray()
@@ -102,17 +103,24 @@ export function TripForm({ trip, onClose, onSaved, onDeleted }: {
 
         {trip && (
           <div className="danger-zone">
-            <ConfirmButton
-              label="Delete trip"
-              confirmLabel="Tap again to delete trip and its stamps"
-              onConfirm={async () => {
-                await deleteTrip(trip.id)
-                onDeleted?.()
-              }}
-            />
+            <button type="button" className="btn danger secondary" onClick={() => setConfirmDelete(true)}>
+              Delete trip
+            </button>
           </div>
         )}
       </form>
+      {confirmDelete && trip && (
+        <ConfirmDialog
+          title="Delete this whole trip?"
+          message={`"${trip.title}" and all its entries, stamps and photos will be removed from this phone. Export a backup first if you want to keep them.`}
+          confirmLabel="Delete trip"
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={async () => {
+            await deleteTrip(trip.id)
+            onDeleted?.()
+          }}
+        />
+      )}
     </Sheet>
   )
 }

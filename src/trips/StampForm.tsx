@@ -1,23 +1,15 @@
 import { useState } from 'react'
 import { db, type FoodStamp, type Trip, type TripCity } from '../db/schema'
 import { addFoodStamp, deleteFoodStamp, setSetting, updateFoodStamp, updateTrip } from '../db/repo'
-import { lastCityKey, sameCity } from './lastCity'
+import { defaultDate, lastCityKey, sameCity } from './lastCity'
+import { CityPicker } from '../components/CityPicker'
+import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Sheet } from '../components/ui/Sheet'
 import { Button } from '../components/ui/Button'
 import { StarRating } from '../components/StarRating'
 import { PhotoPicker } from '../components/PhotoPicker'
-import { ConfirmButton } from '../components/ConfirmButton'
 import { savePhoto } from '../lib/photos'
-import { todayLocal } from '../lib/dates'
 
-
-/** Today if it falls inside the trip, otherwise the trip's first day. */
-function defaultDate(trip: Trip): string {
-  const today = todayLocal()
-  if (today < trip.startDate) return trip.startDate
-  if (trip.endDate && today > trip.endDate) return trip.startDate
-  return today
-}
 
 /**
  * Quick add, built for one hand: photo first, dish name, tap a city chip,
@@ -41,9 +33,6 @@ export function StampForm({
   const [city, setCity] = useState<TripCity | undefined>(
     stamp ? { city: stamp.city, country: stamp.country } : (initialCity ?? tripCities[0]),
   )
-  const [otherOpen, setOtherOpen] = useState(false)
-  const [otherCity, setOtherCity] = useState('')
-  const [otherCountry, setOtherCountry] = useState(tripCities.at(-1)?.country ?? '')
   const [date, setDate] = useState(stamp?.date ?? defaultDate(trip))
   const [rating, setRating] = useState(stamp?.rating)
   const [note, setNote] = useState(stamp?.note ?? '')
@@ -51,13 +40,11 @@ export function StampForm({
   const [photoRemoved, setPhotoRemoved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-
-  // A stamp's city may not be in the trip list any more (edited trip).
-  const cityChoices = city && !tripCities.some((c) => sameCity(c, city)) ? [...tripCities, city] : tripCities
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
   const save = async () => {
     if (saving) return
-    const chosen = otherOpen ? { city: otherCity.trim(), country: otherCountry.trim() } : city
+    const chosen = city
     if (!dish.trim()) return setError('What did you eat? Add a dish name.')
     if (!chosen?.city || !chosen.country) return setError('Pick a city.')
     setError('')
@@ -117,31 +104,7 @@ export function StampForm({
           <input value={dish} onChange={(e) => setDish(e.target.value)} placeholder="Pork soup with rice" enterKeyHint="done" autoComplete="off" />
         </label>
 
-        <div className="field" role="group" aria-label="City">
-          <span>City</span>
-          <div className="chips">
-            {cityChoices.map((c) => (
-              <button
-                key={`${c.city}|${c.country}`}
-                type="button"
-                className="chip big"
-                aria-pressed={!otherOpen && !!city && sameCity(c, city)}
-                onClick={() => { setCity(c); setOtherOpen(false) }}
-              >
-                {c.city}
-              </button>
-            ))}
-            <button type="button" className="chip big" aria-pressed={otherOpen} onClick={() => setOtherOpen(true)}>
-              + Other
-            </button>
-          </div>
-          {otherOpen && (
-            <div className="field-row">
-              <input aria-label="Other city" placeholder="City" value={otherCity} onChange={(e) => setOtherCity(e.target.value)} />
-              <input aria-label="Country" placeholder="Country" value={otherCountry} onChange={(e) => setOtherCountry(e.target.value)} />
-            </div>
-          )}
-        </div>
+        <CityPicker tripCities={tripCities} value={city} onChange={setCity} />
 
         <div className="field">
           <span>Rating</span>
@@ -172,14 +135,23 @@ export function StampForm({
 
         {stamp && (
           <div className="danger-zone">
-            <ConfirmButton
-              label="Delete stamp"
-              confirmLabel="Tap again to delete"
-              onConfirm={async () => { await deleteFoodStamp(stamp.id); onClose() }}
-            />
+            <button type="button" className="btn danger secondary" onClick={() => setConfirmDelete(true)}>
+              Delete stamp
+            </button>
           </div>
         )}
       </form>
+      {confirmDelete && stamp && (
+        <ConfirmDialog
+          title="Delete this stamp?"
+          message={`"${stamp.dish}"${stamp.photoId ? ' and its photo' : ''} will be removed from this phone.`}
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={async () => {
+            await deleteFoodStamp(stamp.id)
+            onClose()
+          }}
+        />
+      )}
     </Sheet>
   )
 }

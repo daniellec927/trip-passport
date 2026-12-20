@@ -38,7 +38,7 @@ export interface LogEntry {
   country: string
   city: string
   placeName?: string
-  title: string
+  title?: string // not used by the entry form yet
   note: string
   photoIds: string[]
   createdAt: number
